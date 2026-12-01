@@ -286,3 +286,16 @@ Todos os testes rodam nas três estruturas (Lista, Matriz e conjunta) com
 - A diferença entre heurística e ótimo pode ser grande no pior caso (5 cores
   contra 2 no grafo coroa). Os números nos subconjuntos reais do dataset são
   medidos no benchmark (#84).
+
+## Execução medida (issues #87 e #88)
+
+Três modos do `--modo` executam a coloração sobre o grafo de interferência e medem o algoritmo: `coloracao_gulosa`, `coloracao_welsh_powell` e `coloracao_exata`. O programa constrói a interferência, colore, valida a coloração, imprime o relatório e grava uma linha em `results/fase2_medicoes.csv` (ou em `--saida`), com `numero_cores`, `tempo_ms` e a memória do grafo. A memória auxiliar é o vetor de cores (V × 8 bytes).
+
+A estrutura padrão é a lista; `matriz` é aceita e `conjunta` é recusada (código 2). Estes modos não aceitam `--dot` nem `--dot-mapa` até a issue #89.
+
+A coloração exata para em 60 s. Nesse caso a linha sai com `status` `limite_tempo` (ou `limite_tamanho`), `numero_cores` vazio e código de saída 0.
+
+Exemplo:
+
+    grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo coloracao_gulosa
+    

@@ -80,3 +80,14 @@ desvios de instalação ou outras restrições físicas.
 - Pesos continuam em quilômetros e somas não finitas são tratadas como erro.
 - O modo de execução é opt-in (`--modo agm`); os modos Fase I, candidato e
   interferência mantêm seus fluxos existentes.
+
+## Medição (issues #87 e #88)
+
+O `--modo agm` mede apenas a chamada a `agm_kruskal`; a construção do grafo candidato fica fora do tempo. A estrutura padrão é a lista de adjacência, e `--estrutura matriz` também é aceita. `--estrutura conjunta` é recusada com código de saída 2, porque o registro de medição só comporta lista ou matriz.
+
+Cada execução acrescenta uma linha a `results/fase2_medicoes.csv` (ou ao arquivo passado em `--saida`) com `tempo_ms`, `memoria_grafo_bytes`, `memoria_auxiliar_bytes` e `custo_agm_km`. A memória auxiliar é a estimativa da floresta de saída. Os buffers internos do algoritmo ainda não entram nessa conta.
+
+Exemplo:
+
+    grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo agm
+    
