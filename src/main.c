@@ -8,6 +8,8 @@
 #include "execucao.h"
 #include "exportar_dot.h"
 #include "interferencia.h"
+#include "algoritmos_fase2.h"
+#include "medicao.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -146,7 +148,21 @@ static int executar_interferencia(Grafo *grafo, const OpcoesExecucao *opcoes,
     return 0;
 }
 
-/* Executa as issues #74 e #76 sobre o grafo candidato da Fase II. */
+/* Mede so a chamada de agm_kruskal, sem a construcao do grafo candidato. */
+static int calcular_kruskal(const Grafo *grafo, Grafo **floresta,
+                            RelatorioAGM *relatorio, double *tempo_ms)
+{
+    Cronometro cronometro;
+    int ok;
+
+    cronometro_iniciar(&cronometro);
+    ok = agm_kruskal(grafo, floresta, relatorio);
+    *tempo_ms = cronometro_decorrido_ms(&cronometro);
+    return ok;
+}
+
+/* Executa as issues #74 e #76 sobre o grafo candidato da Fase II e registra a
+ * medicao do Kruskal no CSV da Fase II (issue #88). */
 static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
                         double leitura_ms)
 {
@@ -155,10 +171,12 @@ static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
     Grafo *floresta = NULL;
     Cruzamento *cruzamentos = NULL;
     size_t cruzamentos_candidato, cruzamentos_agm;
+    double kruskal_ms = -1.0;
+    int codigo = 0;
     clock_t inicio = clock(), fim;
 
     if (!candidato_fibra_construir(grafo, opcoes->candidato, &candidato) ||
-        !agm_kruskal(grafo, &floresta, &relatorio)) {
+        !calcular_kruskal(grafo, &floresta, &relatorio, &kruskal_ms)) {
         fputs("Erro ao calcular a arvore geradora minima. Verifique os "
               "parametros e a memoria disponivel.\n", stderr);
         grafo_destruir(floresta);
@@ -186,6 +204,7 @@ static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
              "necessidade de isolamento por cruzamento.");
     printf("Tempo de calculo, incluindo cruzamentos: %.3f ms (leitura: %.3f ms)\n",
         decorrido_ms(inicio, fim), leitura_ms);
+    printf("Tempo do Kruskal: %.6f ms\n", kruskal_ms);
     if (opcoes->dot != NULL) {
         if (exportar_dot(floresta, cruzamentos, cruzamentos_agm, opcoes->dot))
             printf("Mapa da AGM exportado em: %s\n", opcoes->dot);
@@ -199,11 +218,19 @@ static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
         else fprintf(stderr, "Erro ao exportar os recortes da AGM em %s.\n",
             opcoes->dot_mapa);
     }
+    if (!fase2_registrar_kruskal(opcoes, grafo, floresta, &relatorio, kruskal_ms)) {
+        fprintf(stderr, "Erro ao registrar a medicao em %s. Verifique o "
+            "diretorio, as permissoes e se o arquivo possui o cabecalho "
+            "esperado.\n", opcoes->saida);
+        codigo = 1;
+    } else {
+        printf("Medicao acrescentada em: %s\n", opcoes->saida);
+    }
     free(cruzamentos);
     grafo_destruir(floresta);
     grafo_destruir(grafo);
     (void)candidato;
-    return 0;
+    return codigo;
 }
 
 static int executar(int argc, char *argv[])
@@ -250,6 +277,10 @@ static int executar(int argc, char *argv[])
         return executar_interferencia(grafo, &opcoes, resultado.leitura_ms);
     if (opcoes.modo == EXECUCAO_MODO_AGM)
         return executar_agm(grafo, &opcoes, resultado.leitura_ms);
+    if (opcoes.modo == EXECUCAO_MODO_COLORACAO_GULOSA ||
+        opcoes.modo == EXECUCAO_MODO_COLORACAO_WELSH_POWELL ||
+        opcoes.modo == EXECUCAO_MODO_COLORACAO_EXATA)
+        return fase2_executar_coloracao(grafo, &opcoes, resultado.leitura_ms);
     inicio = clock();
     if (!grafo_construir_conexoes_ex(grafo, &resultado.arestas)) {
         fputs("Erro ao construir conexoes do grafo (memoria insuficiente).\n", stderr);
