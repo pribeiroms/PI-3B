@@ -10,6 +10,7 @@
 #include "interferencia.h"
 #include "algoritmos_fase2.h"
 #include "medicao.h"
+#include "exportar_fase2.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -217,6 +218,17 @@ static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
             printf("Recortes da AGM exportados: %zu arquivo(s).\n", gravados);
         else fprintf(stderr, "Erro ao exportar os recortes da AGM em %s.\n",
             opcoes->dot_mapa);
+    }
+    if (opcoes->exportar != NULL) {
+        if (exportar_fase2_agm(floresta, opcoes->exportar))
+            printf("CSVs da AGM exportados com o prefixo: %s\n",
+                opcoes->exportar);
+        else {
+            fprintf(stderr, "Erro ao exportar os CSVs da AGM com o prefixo "
+                "%s. Verifique se o diretorio existe e as permissoes.\n",
+                opcoes->exportar);
+            codigo = 1;
+        }
     }
     if (!fase2_registrar_kruskal(opcoes, grafo, floresta, &relatorio, kruskal_ms)) {
         fprintf(stderr, "Erro ao registrar a medicao em %s. Verifique o "

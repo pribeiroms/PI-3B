@@ -30,6 +30,7 @@ typedef struct {
     const char *saida;
     const char *dot;
     const char *dot_mapa;
+    const char *exportar;
     EstruturaGrafo estrutura;
     ModoExecucao modo;
     ParametrosCandidatoFibra candidato;
