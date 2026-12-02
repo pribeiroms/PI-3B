@@ -298,4 +298,14 @@ A coloração exata para em 60 s. Nesse caso a linha sai com `status` `limite_te
 Exemplo:
 
     grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo coloracao_gulosa
+
+## Exportação para figuras (issue #89)
+
+Os modos `coloracao_gulosa`, `coloracao_welsh_powell` e `coloracao_exata` aceitam `--exportar prefixo` e gravam `prefixo_vertices.csv`, com as colunas `indice,latitude,longitude,cell,mcc,net,area,cor,canal`. A `cor` é o valor da coloração, numerado a partir de 0, e o `canal` é a `cor + 1`, a mesma convenção de `coloracao_mapear_canais`. Não há CSV de arestas na coloração.
+
+Se a coloração exata for interrompida pelo limite de tempo ou de tamanho, não há coloração para exportar: o programa avisa em stderr e não grava os CSVs. O DOT colorido por canal não faz parte da #89.
+
+Exemplo:
+
+    grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo coloracao_gulosa --exportar results/coloracao_n100
     

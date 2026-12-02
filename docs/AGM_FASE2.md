@@ -90,4 +90,17 @@ Cada execução acrescenta uma linha a `results/fase2_medicoes.csv` (ou ao arqui
 Exemplo:
 
     grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo agm
+
+## Exportação para figuras (issue #89)
+
+O `--modo agm` aceita `--exportar prefixo` e grava dois CSVs, pensados para gerar as figuras do artigo:
+
+- `prefixo_vertices.csv`: `indice,latitude,longitude,cell,mcc,net,area`, com todas as antenas, inclusive as sem aresta na floresta.
+- `prefixo_arestas.csv`: `indice,origem,destino,peso_km,lat_origem,lon_origem,lat_destino,lon_destino`, com uma linha por aresta da AGM. O peso é a distância geodésica em quilômetros, com 6 casas decimais, e a soma dele é a fibra mínima relatada pelo programa.
+
+O diretório do prefixo precisa existir, e arquivos com o mesmo nome são sobrescritos. O mapa em DOT continua sendo gerado por `--dot` e `--dot-mapa`, que reaproveitam o exportador DOT existente, e qualquer `.dot` vira PNG com `mingw32-make png-dot DOT_ENTRADA=arquivo.dot` (requer o Graphviz).
+
+Exemplo:
+
+    grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo agm --exportar results/agm_n100
     
