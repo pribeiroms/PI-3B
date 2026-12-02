@@ -111,7 +111,7 @@ MODELO_FASE2_N := data/subconjuntos/fase2/opencellid_denso_n
 # Onde a contagem de vertices e arestas da issue #70 fica gravada.
 TABELA_SUBCONJUNTOS ?= docs/CONTAGEM_SUBCONJUNTOS.md
 
-.PHONY: all run dot png candidato interferencia dot-candidato dot-interferencia subconjuntos-fase2 subconjuntos-check tabela-subconjuntos tabela-subconjuntos-tela fase2-tudo fase1-nova ajuda test test-fluxo test-integracao test-subconjuntos benchmark-lista clean
+.PHONY: all run dot png candidato interferencia dot-candidato dot-interferencia subconjuntos-fase2 subconjuntos-check tabela-subconjuntos tabela-subconjuntos-tela fase2-tudo fase1-nova ajuda test test-fluxo test-integracao test-subconjuntos test-fluxo-fase2 png-dot test-exportar benchmark-lista clean
 
 all: $(APP)
 
@@ -121,7 +121,7 @@ ajuda:
 	@echo ---------------------------------------------------------------
 	@echo BUILD E TESTES
 	@echo "  mingw32-make                    compila o grafo.exe"
-	@echo "  mingw32-make test               os 14 binarios de teste"
+	@echo "  mingw32-make test               os 16 binarios de teste"
 	@echo "  mingw32-make test-integracao    integracao da Fase I"
 	@echo "  mingw32-make test-subconjuntos  hashes e contagens travados"
 	@echo "  mingw32-make clean              apaga o build"
@@ -144,6 +144,7 @@ ajuda:
 	@echo "  mingw32-make fase1-nova      planaridade em 100, 500, 1000, 5000"
 	@echo "  mingw32-make dot             planaridade nos dados antigos"
 	@echo "  mingw32-make png             converte os mapas da planaridade"
+	@echo "  mingw32-make png-dot         converte um .dot qualquer (DOT_ENTRADA=...)"
 	@echo ---------------------------------------------------------------
 	@echo BENCHMARK
 	@echo "  mingw32-make benchmark-lista                     dados antigos"
@@ -258,15 +259,21 @@ dot-interferencia: $(APP)
 	./$(APP) $(OPCAO_DATASET) --limite $(LIMITE) --estrutura $(ESTRUTURA) --modo interferencia $(EXTRA) --dot $(DOT_INTERFERENCIA) --dot-mapa $(DOT_INTERFERENCIA_MAPA)
 	@echo Mapas do grafo de interferencia gerados a partir de $(DOT_INTERFERENCIA) e $(DOT_INTERFERENCIA_MAPA)
 
-# O alvo "png" acima converte apenas os mapas da Fase I: os nomes
-# results/mapa_*.dot estao fixos nele. Converter os mapas dos modos da Fase II
-# exige generaliza-lo, o que e escopo da issue #89.
+# O alvo "png" acima converte apenas os mapas da Fase I (nomes fixos). Para
+# qualquer outro .dot, como os da AGM (issue #89):
+#   mingw32-make png-dot DOT_ENTRADA=results/agm.dot
+png-dot:
+	$(if $(DOT_ENTRADA),,$(error Informe DOT_ENTRADA=arquivo.dot))
+	neato -Tpng -Gdpi=$(DPI) $(DOT_ENTRADA) -o $(basename $(DOT_ENTRADA)).png
 
 test-fluxo: $(APP)
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_parcial.ps1
 
 test-fluxo-fase2: $(APP)
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_fase2.ps1
+
+test-exportar: $(APP)
+	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_exportacao.ps1
 
 test-integracao: test test-fluxo
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_integracao_fase1.ps1 -ExigirCompleto
