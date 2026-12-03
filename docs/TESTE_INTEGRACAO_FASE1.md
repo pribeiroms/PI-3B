@@ -64,25 +64,39 @@ independente da correção dos algoritmos. O roteiro verifica o hash do dataset;
 mudanças intencionais nos dados ou algoritmos exigem revisar essas referências,
 sem apenas atualizar valores para esconder uma falha.
 
-## Execução integral observada em 02/10/2026
+## Execução integral observada em 03/12/2026
 
 Comando: `mingw32-make test-integracao`. Ambiente: Windows, MinGW GCC 6.3.0,
 processo de 32 bits. Dataset SHA-256:
 `5EB50BD6954466F08ECA483B2D9DA18B50C297E54710532FB7D0646B2987F8DB`.
-O arquivo contém 62.604 registros; 61.933 foram carregados e 671 inválidos
-foram ignorados. As duas representações produziram os mesmos resultados:
+O arquivo contém 62.604 registros; todos foram carregados e nenhum foi
+ignorado. As duas representações produziram os mesmos resultados:
 
 | Estrutura | Vértices | Arestas | Euler | Cruzamentos | Memória estimada da estrutura |
 | --- | ---: | ---: | --- | ---: | ---: |
-| Lista | 61.933 | 38.131 | Inconclusivo | 10.211 | 4.542.304 bytes |
-| Matriz compacta | 61.933 | 38.131 | Inconclusivo | 10.211 | 540.540.976 bytes |
+| Lista | 62.604 | 38.548 | Inconclusivo | 10.579 | 7.617.576 bytes |
+| Matriz compacta | 62.604 | 38.548 | Inconclusivo | 10.579 | 542.113.896 bytes |
 
-Os tempos totais observados foram 55.576 ms para lista e 55.097 ms para matriz.
-São medidas de CPU deste ambiente, não benchmarks comparativos controlados.
+Os tempos por etapa estão no `execucoes.csv` da pasta de evidências. São medidas
+de CPU deste ambiente, não benchmarks comparativos controlados.
 O CSV, stdout, stderr e `resumo.json` dos dez cenários estão em
-`results/integracao-fdb75e06ea7b47fbbd6212ecd53862c3/` nesta cópia local.
+`results/integracao-135795ddd8524c7e8d9b7aaacac9e7d4/` nesta cópia local.
 O resumo registra `integracao_validada`, dez casos, dez resultados e nenhuma
 pendência.
+
+### Por que estes números diferem da execução de 02/10/2026
+
+A execução anterior registrava 61.933 vértices, 38.131 arestas, 671 registros
+inválidos e 10.211 cruzamentos. A diferença não vem dos dados: é o mesmo arquivo,
+com o mesmo SHA-256. Vem do leitor. O campo `cell` era lido em 32 bits, e o
+identificador de célula do 5G NR tem 36 bits; as 671 antenas descartadas como
+inválidas eram justamente as de identificador grande, 84% das antenas NR do
+dataset. A issue #70 passou o campo para 64 bits e desde então nenhum registro
+é descartado.
+
+As estimativas de memória não são comparáveis diretamente com as de 02/10:
+mudaram o número de vértices e o tamanho de cada registro de vértice, por efeito
+da mesma correção.
 
 ## Cobertura dos requisitos
 
@@ -94,9 +108,9 @@ pendência.
 | Matriz de Adjacência | Modo exclusivo executado com todos os registros em representação compacta |
 | Alternância entre estruturas | Lista e matriz executadas em sequência e comparadas com resultados idênticos |
 | Euler | Resultado conferido com V/E; condição atendida e planaridade inconclusiva |
-| Cruzamentos | Contagem 10.211 conferida no terminal e no CSV para ambas as estruturas |
+| Cruzamentos | Contagem 10.579 conferida no terminal e no CSV para ambas as estruturas |
 | Tempo | Cinco etapas registradas com valores finitos não negativos |
-| Memória | Estimativas da lista e da matriz registradas; matriz compacta ocupa cerca de 516 MiB estimados |
+| Memória | Estimativas da lista e da matriz registradas; matriz compacta ocupa cerca de 517 MiB estimados |
 | Logs | Captura de stdout/stderr por cenário e resumo da execução |
 | Geração de resultados | Dez linhas CSV preservadas e conferidas contra terminal e resumo |
 
