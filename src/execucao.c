@@ -44,7 +44,8 @@ void execucao_exibir_ajuda(void)
          " ou: grafo.exe [--dataset arquivo] [--limite N] "
          "[--estrutura lista|matriz|conjunta] [--saida arquivo.csv] "
          "[--dot arquivo.dot] [--dot-mapa arquivo.dot] "
-         "[--modo fase1|candidato|interferencia|agm] [--k N] [--raio-km X]\n"
+         "[--modo fase1|candidato|interferencia|agm|coloracao_gulosa|"
+         "coloracao_welsh_powell|coloracao_exata] [--k N] [--raio-km X]\n"
          "Padroes: dataset versionado, limite 1000, saida results/execucoes.csv.\n"
 
          "--dot grava o mapa da area completa em coordenadas reais.\n"
@@ -65,10 +66,28 @@ void execucao_exibir_ajuda(void)
          "--modo agm calcula a floresta geradora minima por Kruskal sobre o\n"
          "grafo candidato e relata a fibra minima e os cruzamentos.\n"
 
+         "--modo coloracao_gulosa, coloracao_welsh_powell ou coloracao_exata\n"
+         "colore o grafo de interferencia (canais de radio). Como o agm, estes\n"
+         "modos medem o algoritmo e acrescentam uma linha a\n"
+         "results/fase2_medicoes.csv (ou ao arquivo de --saida). Usam lista ou\n"
+         "matriz (padrao lista; conjunta e recusada) e nao aceitam --dot.\n"
+         "A coloracao exata para depois de 60 s e registra o limite no CSV.\n"
+
+        "--exportar prefixo grava CSVs para figuras nos modos agm e\n"
+         "coloracao_*: <prefixo>_vertices.csv (coordenadas e, na coloracao,\n"
+         "cor e canal) e, no agm, <prefixo>_arestas.csv (peso em km).\n"
+
          "Limite 0 carrega todos os registros validos; N limita os vertices.\n"
          "A estrutura selecionada e alocada para a execucao.\n"
          "Nao misture argumentos posicionais com opcoes nomeadas.\n"
          "--help ou --ajuda exibe esta mensagem.");
+}
+
+static int modo_de_coloracao(ModoExecucao modo)
+{
+    return modo == EXECUCAO_MODO_COLORACAO_GULOSA ||
+           modo == EXECUCAO_MODO_COLORACAO_WELSH_POWELL ||
+           modo == EXECUCAO_MODO_COLORACAO_EXATA;
 }
 
 int execucao_ler_opcoes(int argc, char *argv[], OpcoesExecucao *opcoes)
@@ -80,6 +99,7 @@ int execucao_ler_opcoes(int argc, char *argv[], OpcoesExecucao *opcoes)
     opcoes->saida = "results/execucoes.csv";
     opcoes->dot = NULL;
     opcoes->dot_mapa = NULL;
+    opcoes->exportar = NULL;
     opcoes->estrutura = GRAFO_ESTRUTURA_CONJUNTA;
     opcoes->modo = EXECUCAO_MODO_FASE1;
     opcoes->candidato = candidato_fibra_parametros_padrao();
@@ -112,6 +132,9 @@ int execucao_ler_opcoes(int argc, char *argv[], OpcoesExecucao *opcoes)
         } else if (strcmp(argv[i], "--dot-mapa") == 0) {
             opcao = 64U;
             opcoes->dot_mapa = valor;
+        } else if (strcmp(argv[i], "--exportar") == 0) {
+            opcao = 512U;
+            opcoes->exportar = valor;
         } else if (strcmp(argv[i], "--estrutura") == 0) {
             opcao = 8U;
             if (strcmp(valor, "lista") == 0)
@@ -131,6 +154,12 @@ int execucao_ler_opcoes(int argc, char *argv[], OpcoesExecucao *opcoes)
                 opcoes->modo = EXECUCAO_MODO_INTERFERENCIA;
             else if (strcmp(valor, "agm") == 0)
                 opcoes->modo = EXECUCAO_MODO_AGM;
+            else if (strcmp(valor, "coloracao_gulosa") == 0)
+                opcoes->modo = EXECUCAO_MODO_COLORACAO_GULOSA;
+            else if (strcmp(valor, "coloracao_welsh_powell") == 0)
+                opcoes->modo = EXECUCAO_MODO_COLORACAO_WELSH_POWELL;
+            else if (strcmp(valor, "coloracao_exata") == 0)
+                opcoes->modo = EXECUCAO_MODO_COLORACAO_EXATA;
             else goto invalido;
         } else if (strcmp(argv[i], "--k") == 0) {
             opcao = 128U;
@@ -148,11 +177,28 @@ int execucao_ler_opcoes(int argc, char *argv[], OpcoesExecucao *opcoes)
     if ((vistos & (128U | 256U)) != 0U &&
         opcoes->modo != EXECUCAO_MODO_CANDIDATO &&
         opcoes->modo != EXECUCAO_MODO_AGM) goto invalido;
+    if (opcoes->modo == EXECUCAO_MODO_AGM || modo_de_coloracao(opcoes->modo)) {
+        /* Estes modos gravam uma linha de medicao, e medicao.h so aceita lista
+         * ou matriz: a conjunta mantem as duas e nao serve para comparar
+         * memoria. O CSV da Fase II tem outro cabecalho que o da Fase I, por
+         * isso a saida padrao tambem muda. */
+        if ((vistos & 8U) == 0U) opcoes->estrutura = GRAFO_LISTA_ADJACENCIA;
+        else if (opcoes->estrutura == GRAFO_ESTRUTURA_CONJUNTA) goto invalido;
+        if ((vistos & 4U) == 0U) opcoes->saida = "results/fase2_medicoes.csv";
+    }
+    /* A exportacao de mapas da coloracao ainda nao existe (issue #89); aceitar
+     * --dot aqui em silencio esconderia um engano de quem chamou. */
+    if (modo_de_coloracao(opcoes->modo) && (vistos & (16U | 64U)) != 0U)
+        goto invalido;
+    if ((vistos & 512U) != 0U && opcoes->modo != EXECUCAO_MODO_AGM &&
+        !modo_de_coloracao(opcoes->modo)) goto invalido;
     return 1;
 invalido:
     fputs("Argumentos invalidos. Consulte --help. Limite deve ser inteiro nao "
           "negativo. --k (inteiro maior que zero) e --raio-km (numero maior "
-          "que zero) exigem --modo candidato ou agm.\n", stderr);
+          "que zero) exigem --modo candidato ou agm. Os modos agm e coloracao_* "
+          "exigem --estrutura lista ou matriz, e os de coloracao nao aceitam "
+          "--dot nem --dot-mapa. --exportar exige --modo agm ou coloracao_*.\n", stderr);
     return -1;
 }
 

@@ -5,7 +5,10 @@
 #include "dataset.h"
 #include "interferencia.h"
 
-/* MODO_FASE1 executa a analise de planaridade da Fase I e grava no CSV de
+/* Os modos AGM e COLORACAO_* (issues #87 e #88) medem um algoritmo da Fase II e
+ * acrescentam uma linha ao CSV de medicao de medicao.h, em lista ou matriz.
+ *
+ * MODO_FASE1 executa a analise de planaridade da Fase I e grava no CSV de
  * resultados. MODO_CANDIDATO constroi o grafo candidato de cabeamento da
  * Fase II (issue #68) e apenas relata vertices, arestas e componentes: serve
  * para calibrar k e raio, e nao grava no CSV, que tem colunas da Fase I.
@@ -15,7 +18,10 @@ typedef enum {
     EXECUCAO_MODO_FASE1,
     EXECUCAO_MODO_CANDIDATO,
     EXECUCAO_MODO_INTERFERENCIA,
-    EXECUCAO_MODO_AGM
+    EXECUCAO_MODO_AGM,
+    EXECUCAO_MODO_COLORACAO_GULOSA,
+    EXECUCAO_MODO_COLORACAO_WELSH_POWELL,
+    EXECUCAO_MODO_COLORACAO_EXATA
 } ModoExecucao;
 
 typedef struct {
@@ -24,6 +30,7 @@ typedef struct {
     const char *saida;
     const char *dot;
     const char *dot_mapa;
+    const char *exportar;
     EstruturaGrafo estrutura;
     ModoExecucao modo;
     ParametrosCandidatoFibra candidato;

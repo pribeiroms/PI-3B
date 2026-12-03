@@ -80,3 +80,27 @@ desvios de instalação ou outras restrições físicas.
 - Pesos continuam em quilômetros e somas não finitas são tratadas como erro.
 - O modo de execução é opt-in (`--modo agm`); os modos Fase I, candidato e
   interferência mantêm seus fluxos existentes.
+
+## Medição (issues #87 e #88)
+
+O `--modo agm` mede apenas a chamada a `agm_kruskal`; a construção do grafo candidato fica fora do tempo. A estrutura padrão é a lista de adjacência, e `--estrutura matriz` também é aceita. `--estrutura conjunta` é recusada com código de saída 2, porque o registro de medição só comporta lista ou matriz.
+
+Cada execução acrescenta uma linha a `results/fase2_medicoes.csv` (ou ao arquivo passado em `--saida`) com `tempo_ms`, `memoria_grafo_bytes`, `memoria_auxiliar_bytes` e `custo_agm_km`. A memória auxiliar é a estimativa da floresta de saída. Os buffers internos do algoritmo ainda não entram nessa conta.
+
+Exemplo:
+
+    grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo agm
+
+## Exportação para figuras (issue #89)
+
+O `--modo agm` aceita `--exportar prefixo` e grava dois CSVs, pensados para gerar as figuras do artigo:
+
+- `prefixo_vertices.csv`: `indice,latitude,longitude,cell,mcc,net,area`, com todas as antenas, inclusive as sem aresta na floresta.
+- `prefixo_arestas.csv`: `indice,origem,destino,peso_km,lat_origem,lon_origem,lat_destino,lon_destino`, com uma linha por aresta da AGM. O peso é a distância geodésica em quilômetros, com 6 casas decimais, e a soma dele é a fibra mínima relatada pelo programa.
+
+O diretório do prefixo precisa existir, e arquivos com o mesmo nome são sobrescritos. O mapa em DOT continua sendo gerado por `--dot` e `--dot-mapa`, que reaproveitam o exportador DOT existente, e qualquer `.dot` vira PNG com `mingw32-make png-dot DOT_ENTRADA=arquivo.dot` (requer o Graphviz).
+
+Exemplo:
+
+    grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo agm --exportar results/agm_n100
+    
