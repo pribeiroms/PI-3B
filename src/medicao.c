@@ -123,7 +123,12 @@ const char *medicao_nome_status(StatusMedicao status)
 
 static const char *nome_estrutura(EstruturaGrafo estrutura)
 {
-    return estrutura == GRAFO_LISTA_ADJACENCIA ? "lista" : "matriz";
+    switch (estrutura) {
+        case GRAFO_LISTA_ADJACENCIA: return "lista";
+        case GRAFO_MATRIZ_ADJACENCIA: return "matriz";
+        case GRAFO_ESTRUTURA_CONJUNTA: break;
+    }
+    return "conjunta";
 }
 
 static int registro_valido(const RegistroMedicao *registro)
