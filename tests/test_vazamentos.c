@@ -30,6 +30,12 @@ typedef struct {
     const char *nome;
     Preparo preparar; /* NULL: a execucao parte sem grafo e o cria */
     Execucao executar;
+    /* 1 quando o cenario pode nao fazer nenhuma alocacao contada. O --wrap so
+     * intercepta o malloc do codigo do projeto: fora do Windows o utf8_fopen e
+     * apenas `return fopen(...)` e quem aloca e a biblioteca C, invisivel aqui.
+     * Sem esta marca o cenario do CSV falha em toda plataforma que nao seja
+     * Windows. */
+    int pode_nao_alocar;
 } Cenario;
 
 static const char *cenario_atual = "";
@@ -301,7 +307,8 @@ static size_t verificar(const Cenario *cenario, EstruturaGrafo estrutura)
     memoria_reiniciar();
     total = uma_rodada(cenario, estrutura, 0U);
     if (memoria_vivas() != 0L) reportar("vazamento sem nenhuma falha simulada");
-    if (total == 0U) reportar("o cenario nao fez nenhuma alocacao");
+    if (total == 0U && !cenario->pode_nao_alocar)
+        reportar("o cenario nao fez nenhuma alocacao");
 
     for (n = 1U; n <= total; ++n) {
         memoria_reiniciar();
@@ -394,16 +401,18 @@ static void verificar_medicao_conjunta_recusada(void)
 int main(void)
 {
     static const Cenario cenarios[] = {
-        {"construcao_com_pesos", NULL, executar_construcao},
-        {"kruskal_e_union_find", preparar_duas_arvores, executar_kruskal},
+        {"construcao_com_pesos", NULL, executar_construcao, 0},
+        {"kruskal_e_union_find", preparar_duas_arvores, executar_kruskal, 0},
         {"coloracao_gulosa_e_canais", preparar_aleatorio_medio,
-            executar_coloracoes},
-        {"coloracao_exata", preparar_aleatorio_pequeno, executar_exata},
+            executar_coloracoes, 0},
+        {"coloracao_exata", preparar_aleatorio_pequeno, executar_exata, 0},
         {"coloracao_exata_limite_tempo", preparar_aleatorio_denso,
-            executar_exata_interrompida},
-        {"interferencia", preparar_antenas_sem_arestas, executar_interferencia},
-        {"candidato_fibra", preparar_antenas_sem_arestas, executar_candidato},
-        {"medicao_em_csv", preparar_duas_arvores, executar_medicao_em_csv}
+            executar_exata_interrompida, 0},
+        {"interferencia", preparar_antenas_sem_arestas, executar_interferencia,
+            0},
+        {"candidato_fibra", preparar_antenas_sem_arestas, executar_candidato,
+            0},
+        {"medicao_em_csv", preparar_duas_arvores, executar_medicao_em_csv, 1}
     };
     static const EstruturaGrafo estruturas[3] = {
         GRAFO_LISTA_ADJACENCIA, GRAFO_MATRIZ_ADJACENCIA,
