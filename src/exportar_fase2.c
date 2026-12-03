@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "exportar_fase2.h"
 #include "utf8io.h"
@@ -11,6 +12,18 @@ static int montar_caminho(char *destino, size_t tamanho, const char *prefixo,
 {
     int escritos = snprintf(destino, tamanho, "%s_%s.csv", prefixo, sufixo);
     return escritos > 0 && (size_t)escritos < tamanho;
+}
+
+void exportar_fase2_remover(const char *prefixo)
+{
+    static const char *sufixos[] = {"vertices", "arestas"};
+    char caminho[1024];
+    size_t i;
+
+    if (prefixo == NULL) return;
+    for (i = 0U; i < sizeof(sufixos) / sizeof(sufixos[0]); ++i)
+        if (montar_caminho(caminho, sizeof(caminho), prefixo, sufixos[i]))
+            (void)utf8_remove(caminho);
 }
 
 /* cores == NULL grava so as colunas de identificacao e posicao. */

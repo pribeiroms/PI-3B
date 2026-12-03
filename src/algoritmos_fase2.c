@@ -159,9 +159,13 @@ int fase2_executar_coloracao(Grafo *grafo, const OpcoesExecucao *opcoes,
         printf("Medicao acrescentada em: %s\n", opcoes->saida);
     }
     if (opcoes->exportar != NULL) {
-        if (!concluiu)
-            fputs("Aviso: coloracao nao concluida; CSVs nao exportados.\n",
-                stderr);
+        if (!concluiu) {
+            /* Apaga a sobra de uma rodada anterior com o mesmo prefixo: um
+             * arquivo antigo no lugar certo passa por resultado desta rodada. */
+            exportar_fase2_remover(opcoes->exportar);
+            fputs("Aviso: coloracao nao concluida; CSVs antigos do mesmo "
+                  "prefixo foram removidos e nada foi exportado.\n", stderr);
+        }
         else if (exportar_fase2_coloracao(grafo, coloracao.cores,
                      opcoes->exportar))
             printf("CSV da coloracao exportado com o prefixo: %s\n",

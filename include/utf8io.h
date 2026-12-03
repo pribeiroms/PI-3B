@@ -15,4 +15,11 @@
  */
 FILE *utf8_fopen(const char *caminho_utf8, const char *modo);
 
+/* Apaga um arquivo cujo caminho esta codificado em UTF-8, pelo mesmo motivo
+ * do utf8_fopen: no Windows, remove() interpreta o caminho na code page ANSI.
+ * Retorna 0 em sucesso e diferente de zero em erro, como remove(). Arquivo
+ * inexistente conta como erro, e normalmente o chamador pode ignorar.
+ */
+int utf8_remove(const char *caminho_utf8);
+
 #endif
