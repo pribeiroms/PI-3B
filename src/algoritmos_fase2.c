@@ -3,6 +3,7 @@
 
 #include "algoritmos_fase2.h"
 #include "coloracao.h"
+#include "exportar_fase2.h"
 #include "interferencia.h"
 #include "medicao.h"
 
@@ -136,6 +137,21 @@ int fase2_executar_coloracao(Grafo *grafo, const OpcoesExecucao *opcoes,
         codigo = 1;
     } else {
         printf("Medicao acrescentada em: %s\n", opcoes->saida);
+    }
+    if (opcoes->exportar != NULL) {
+        if (!concluiu)
+            fputs("Aviso: coloracao nao concluida; CSVs nao exportados.\n",
+                stderr);
+        else if (exportar_fase2_coloracao(grafo, coloracao.cores,
+                     opcoes->exportar))
+            printf("CSV da coloracao exportado com o prefixo: %s\n",
+                opcoes->exportar);
+        else {
+            fprintf(stderr, "Erro ao exportar o CSV da coloracao com o "
+                "prefixo %s. Verifique se o diretorio existe e as "
+                "permissoes.\n", opcoes->exportar);
+            codigo = 1;
+        }
     }
     if (registro.status == MEDICAO_STATUS_ERRO) codigo = 1;
     if (preenchida) coloracao_liberar(&coloracao);

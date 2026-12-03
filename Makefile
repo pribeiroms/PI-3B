@@ -7,7 +7,7 @@ APP := $(BUILD_DIR)/grafo.exe
 TEST_APP := $(BUILD_DIR)/test_grafo.exe
 OPERACOES_TEST_APP := $(BUILD_DIR)/test_operacoes_grafo.exe
 CONEXOES_TEST_APP := $(BUILD_DIR)/test_conexoes_geograficas.exe
-SRC := src/main.c src/grafo.c src/dataset.c src/analise_planaridade.c src/execucao.c src/exportar_dot.c src/candidato_fibra.c src/interferencia.c src/agm.c src/coloracao.c src/medicao.c src/algoritmos_fase2.c src/utf8io.c
+SRC := src/main.c src/grafo.c src/dataset.c src/analise_planaridade.c src/execucao.c src/exportar_dot.c src/candidato_fibra.c src/interferencia.c src/agm.c src/coloracao.c src/medicao.c src/algoritmos_fase2.c src/exportar_fase2.c src/utf8io.c
 ANALISE_TEST_APP := $(BUILD_DIR)/test_analise_planaridade.exe
 DOT_TEST_APP := $(BUILD_DIR)/test_exportar_dot.exe
 TEST_SRC := tests/test_grafo.c src/grafo.c src/utf8io.c
@@ -22,6 +22,8 @@ EXECUCAO_TEST_APP := $(BUILD_DIR)/test_execucao.exe
 EXECUCAO_TEST_SRC := tests/test_execucao.c src/execucao.c src/candidato_fibra.c src/grafo.c src/utf8io.c
 PONDERADAS_TEST_APP := $(BUILD_DIR)/test_arestas_ponderadas.exe
 PONDERADAS_TEST_SRC := tests/test_arestas_ponderadas.c src/grafo.c src/utf8io.c
+EXPORTAR_FASE2_TEST_APP := $(BUILD_DIR)/test_exportar_fase2.exe
+EXPORTAR_FASE2_TEST_SRC := tests/test_exportar_fase2.c src/exportar_fase2.c src/grafo.c src/utf8io.c
 CANDIDATO_TEST_APP := $(BUILD_DIR)/test_candidato_fibra.exe
 CANDIDATO_TEST_SRC := tests/test_candidato_fibra.c src/candidato_fibra.c src/grafo.c src/utf8io.c
 INTERFERENCIA_TEST_APP := $(BUILD_DIR)/test_interferencia.exe
@@ -115,7 +117,7 @@ MODELO_FASE2_N := data/subconjuntos/fase2/opencellid_denso_n
 # Onde a contagem de vertices e arestas da issue #70 fica gravada.
 TABELA_SUBCONJUNTOS ?= docs/CONTAGEM_SUBCONJUNTOS.md
 
-.PHONY: all run dot png candidato interferencia dot-candidato dot-interferencia subconjuntos-fase2 subconjuntos-check tabela-subconjuntos tabela-subconjuntos-tela fase2-tudo fase1-nova ajuda test test-fluxo test-integracao test-subconjuntos benchmark-lista benchmark-coloracao clean
+.PHONY: all run dot png candidato interferencia dot-candidato dot-interferencia subconjuntos-fase2 subconjuntos-check tabela-subconjuntos tabela-subconjuntos-tela fase2-tudo fase1-nova ajuda test test-fluxo test-integracao test-subconjuntos test-fluxo-fase2 png-dot test-exportar benchmark-lista benchmark-coloracao clean
 
 all: $(APP)
 
@@ -125,7 +127,7 @@ ajuda:
 	@echo ---------------------------------------------------------------
 	@echo BUILD E TESTES
 	@echo "  mingw32-make                    compila o grafo.exe"
-	@echo "  mingw32-make test               os 14 binarios de teste"
+	@echo "  mingw32-make test               os 16 binarios de teste"
 	@echo "  mingw32-make test-integracao    integracao da Fase I"
 	@echo "  mingw32-make test-subconjuntos  hashes e contagens travados"
 	@echo "  mingw32-make clean              apaga o build"
@@ -148,6 +150,7 @@ ajuda:
 	@echo "  mingw32-make fase1-nova      planaridade em 100, 500, 1000, 5000"
 	@echo "  mingw32-make dot             planaridade nos dados antigos"
 	@echo "  mingw32-make png             converte os mapas da planaridade"
+	@echo "  mingw32-make png-dot         converte um .dot qualquer (DOT_ENTRADA=...)"
 	@echo ---------------------------------------------------------------
 	@echo BENCHMARK
 	@echo "  mingw32-make benchmark-lista                     dados antigos"
@@ -161,7 +164,7 @@ ajuda:
 $(BUILD_DIR):
 	@if not exist "$(BUILD_DIR)" mkdir "$(BUILD_DIR)"
 
-$(APP): $(SRC) include/grafo.h include/dataset.h include/analise_planaridade.h include/execucao.h include/exportar_dot.h include/candidato_fibra.h include/interferencia.h include/agm.h include/coloracao.h include/medicao.h include/algoritmos_fase2.h include/utf8io.h | $(BUILD_DIR)
+$(APP): $(SRC) include/grafo.h include/dataset.h include/analise_planaridade.h include/execucao.h include/exportar_dot.h include/candidato_fibra.h include/interferencia.h include/agm.h include/coloracao.h include/medicao.h include/algoritmos_fase2.h include/exportar_fase2.h include/utf8io.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(SRC) -o $@ $(LDFLAGS)
 
 $(TEST_APP): $(TEST_SRC) include/grafo.h include/utf8io.h | $(BUILD_DIR)
@@ -184,6 +187,9 @@ $(DISTANCIA_TEST_APP): $(DISTANCIA_TEST_SRC) include/grafo.h include/utf8io.h | 
 
 $(EXECUCAO_TEST_APP): $(EXECUCAO_TEST_SRC) include/execucao.h include/candidato_fibra.h include/interferencia.h include/dataset.h include/grafo.h include/utf8io.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(EXECUCAO_TEST_SRC) -o $@ $(LDFLAGS)
+
+$(EXPORTAR_FASE2_TEST_APP): $(EXPORTAR_FASE2_TEST_SRC) include/exportar_fase2.h include/grafo.h include/utf8io.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(EXPORTAR_FASE2_TEST_SRC) -o $@ $(LDFLAGS)
 
 $(PONDERADAS_TEST_APP): $(PONDERADAS_TEST_SRC) include/grafo.h include/utf8io.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(PONDERADAS_TEST_SRC) -o $@ $(LDFLAGS)
@@ -263,15 +269,21 @@ dot-interferencia: $(APP)
 	./$(APP) $(OPCAO_DATASET) --limite $(LIMITE) --estrutura $(ESTRUTURA) --modo interferencia $(EXTRA) --dot $(DOT_INTERFERENCIA) --dot-mapa $(DOT_INTERFERENCIA_MAPA)
 	@echo Mapas do grafo de interferencia gerados a partir de $(DOT_INTERFERENCIA) e $(DOT_INTERFERENCIA_MAPA)
 
-# O alvo "png" acima converte apenas os mapas da Fase I: os nomes
-# results/mapa_*.dot estao fixos nele. Converter os mapas dos modos da Fase II
-# exige generaliza-lo, o que e escopo da issue #89.
+# O alvo "png" acima converte apenas os mapas da Fase I (nomes fixos). Para
+# qualquer outro .dot, como os da AGM (issue #89):
+#   mingw32-make png-dot DOT_ENTRADA=results/agm.dot
+png-dot:
+	$(if $(DOT_ENTRADA),,$(error Informe DOT_ENTRADA=arquivo.dot))
+	neato -Tpng -Gdpi=$(DPI) $(DOT_ENTRADA) -o $(basename $(DOT_ENTRADA)).png
 
 test-fluxo: $(APP)
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_parcial.ps1
 
 test-fluxo-fase2: $(APP)
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_fase2.ps1
+
+test-exportar: $(APP)
+	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_exportacao.ps1
 
 test-integracao: test test-fluxo
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_integracao_fase1.ps1 -ExigirCompleto
@@ -357,7 +369,7 @@ fase1-nova: $(addprefix fase1-nova-n,$(TAMANHOS_GRANDES))
 $(ANALISE_TEST_APP): tests/test_analise_planaridade.c src/analise_planaridade.c include/analise_planaridade.h include/grafo.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) tests/test_analise_planaridade.c src/analise_planaridade.c -o $@ $(LDFLAGS)
 
-test: $(TEST_APP) $(OPERACOES_TEST_APP) $(CONEXOES_TEST_APP) $(DATASET_TEST_APP) $(ANALISE_TEST_APP) $(DOT_TEST_APP) $(DISTANCIA_TEST_APP) $(PONDERADAS_TEST_APP) $(CANDIDATO_TEST_APP) $(INTERFERENCIA_TEST_APP) $(COLORACAO_TEST_APP) $(PROPRIEDADES_TEST_APP) $(AGM_TEST_APP) $(MEDICAO_TEST_APP) $(EXECUCAO_TEST_APP)
+test: $(TEST_APP) $(OPERACOES_TEST_APP) $(CONEXOES_TEST_APP) $(DATASET_TEST_APP) $(ANALISE_TEST_APP) $(DOT_TEST_APP) $(DISTANCIA_TEST_APP) $(PONDERADAS_TEST_APP) $(CANDIDATO_TEST_APP) $(INTERFERENCIA_TEST_APP) $(COLORACAO_TEST_APP) $(PROPRIEDADES_TEST_APP) $(AGM_TEST_APP) $(MEDICAO_TEST_APP) $(EXECUCAO_TEST_APP) $(EXPORTAR_FASE2_TEST_APP)
 	./$(TEST_APP)
 	./$(OPERACOES_TEST_APP)
 	./$(CONEXOES_TEST_APP)
@@ -373,6 +385,7 @@ test: $(TEST_APP) $(OPERACOES_TEST_APP) $(CONEXOES_TEST_APP) $(DATASET_TEST_APP)
 	./$(AGM_TEST_APP)
 	./$(MEDICAO_TEST_APP)
 	./$(EXECUCAO_TEST_APP)
+	./$(EXPORTAR_FASE2_TEST_APP)
 
 clean:
 	@cmd /C "if exist \"$(BUILD_DIR)\" rmdir /S /Q \"$(BUILD_DIR)\""

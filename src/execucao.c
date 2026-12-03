@@ -73,6 +73,10 @@ void execucao_exibir_ajuda(void)
          "matriz (padrao lista; conjunta e recusada) e nao aceitam --dot.\n"
          "A coloracao exata para depois de 60 s e registra o limite no CSV.\n"
 
+        "--exportar prefixo grava CSVs para figuras nos modos agm e\n"
+         "coloracao_*: <prefixo>_vertices.csv (coordenadas e, na coloracao,\n"
+         "cor e canal) e, no agm, <prefixo>_arestas.csv (peso em km).\n"
+
          "Limite 0 carrega todos os registros validos; N limita os vertices.\n"
          "A estrutura selecionada e alocada para a execucao.\n"
          "Nao misture argumentos posicionais com opcoes nomeadas.\n"
@@ -95,6 +99,7 @@ int execucao_ler_opcoes(int argc, char *argv[], OpcoesExecucao *opcoes)
     opcoes->saida = "results/execucoes.csv";
     opcoes->dot = NULL;
     opcoes->dot_mapa = NULL;
+    opcoes->exportar = NULL;
     opcoes->estrutura = GRAFO_ESTRUTURA_CONJUNTA;
     opcoes->modo = EXECUCAO_MODO_FASE1;
     opcoes->candidato = candidato_fibra_parametros_padrao();
@@ -127,6 +132,9 @@ int execucao_ler_opcoes(int argc, char *argv[], OpcoesExecucao *opcoes)
         } else if (strcmp(argv[i], "--dot-mapa") == 0) {
             opcao = 64U;
             opcoes->dot_mapa = valor;
+        } else if (strcmp(argv[i], "--exportar") == 0) {
+            opcao = 512U;
+            opcoes->exportar = valor;
         } else if (strcmp(argv[i], "--estrutura") == 0) {
             opcao = 8U;
             if (strcmp(valor, "lista") == 0)
@@ -182,13 +190,15 @@ int execucao_ler_opcoes(int argc, char *argv[], OpcoesExecucao *opcoes)
      * --dot aqui em silencio esconderia um engano de quem chamou. */
     if (modo_de_coloracao(opcoes->modo) && (vistos & (16U | 64U)) != 0U)
         goto invalido;
+    if ((vistos & 512U) != 0U && opcoes->modo != EXECUCAO_MODO_AGM &&
+        !modo_de_coloracao(opcoes->modo)) goto invalido;
     return 1;
 invalido:
     fputs("Argumentos invalidos. Consulte --help. Limite deve ser inteiro nao "
           "negativo. --k (inteiro maior que zero) e --raio-km (numero maior "
           "que zero) exigem --modo candidato ou agm. Os modos agm e coloracao_* "
           "exigem --estrutura lista ou matriz, e os de coloracao nao aceitam "
-          "--dot nem --dot-mapa.\n", stderr);
+          "--dot nem --dot-mapa. --exportar exige --modo agm ou coloracao_*.\n", stderr);
     return -1;
 }
 
