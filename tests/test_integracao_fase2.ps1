@@ -89,6 +89,7 @@ function Rodar([int]$N, [string]$Estrutura, [string]$Modo) {
         }
         $resultado.Selecionadas = $sel
     } else {
+        if ($saida -notmatch 'Coloracao valida: sim') { throw "Coloracao nao reportada como valida em ${rotulo}." }
         $cores = [int]$linha.numero_cores
         $vertices = @(Import-Csv -LiteralPath "${prefixo}_vertices.csv")
         if ($vertices.Count -ne $N) { throw "CSV de vertices com $($vertices.Count) linhas em ${rotulo}." }
