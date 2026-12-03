@@ -389,3 +389,17 @@ test: $(TEST_APP) $(OPERACOES_TEST_APP) $(CONEXOES_TEST_APP) $(DATASET_TEST_APP)
 
 clean:
 	@cmd /C "if exist \"$(BUILD_DIR)\" rmdir /S /Q \"$(BUILD_DIR)\""
+
+# --- Verificacao de vazamentos de memoria (issue #90) ----------------------
+# O AddressSanitizer nao existe no w64devkit. O teste liga o executavel com
+# --wrap, que troca malloc/calloc/realloc/free pelas funcoes de contagem de
+# tests/memoria_contador.c e simula falta de memoria em cada alocacao.
+VAZAMENTOS_TEST_APP := $(BUILD_DIR)/test_vazamentos.exe
+VAZAMENTOS_TEST_SRC := tests/test_vazamentos.c tests/memoria_contador.c src/grafo.c src/utf8io.c src/agm.c src/coloracao.c src/interferencia.c src/candidato_fibra.c src/medicao.c
+
+$(VAZAMENTOS_TEST_APP): $(VAZAMENTOS_TEST_SRC) tests/memoria_contador.h include/agm.h include/coloracao.h include/grafo.h include/medicao.h include/interferencia.h include/candidato_fibra.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(VAZAMENTOS_TEST_SRC) -o $@ -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc -Wl,--wrap=free $(LDFLAGS)
+
+.PHONY: test-vazamentos
+test-vazamentos: $(VAZAMENTOS_TEST_APP)
+	./$(VAZAMENTOS_TEST_APP)
