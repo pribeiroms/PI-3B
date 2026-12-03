@@ -17,9 +17,12 @@ versão final estável.
 | Branch `main` | `128e69f` (merge do PR #56). A compilação C11 com `-Wall -Wextra -Wpedantic -Werror` passou e `grafo.exe --help` saiu com código 0. `mingw32-make all test` passou os dois primeiros testes, mas o Windows bloqueou `test_conexoes_geograficas.exe` por política de segurança (código 4551); portanto, a suíte completa da `main` não foi validada nesta máquina. |
 | Integração na `main` | A árvore da `main` ainda tem o relatório parcial da #35 e documentação que declara a validação completa pendente. Não há evidência da execução integral nessa branch. |
 
-O registro da execução completa de #35 mostra 61.933 vértices, 38.131 arestas
-e 10.211 cruzamentos iguais para lista e matriz. A descrição dos resultados,
-memória, tempos e limites está em [TESTE_INTEGRACAO_FASE1.md](TESTE_INTEGRACAO_FASE1.md).
+O registro da execução completa mostra 62.604 vértices, 38.548 arestas e 10.579
+cruzamentos iguais para lista e matriz, sem nenhum registro inválido. A execução
+de 02/10, anterior à correção do campo `cell` para 64 bits feita na issue #70,
+registrava 61.933 vértices, 38.131 arestas, 10.211 cruzamentos e 671 registros
+descartados. A descrição dos resultados, memória, tempos e limites está em
+[TESTE_INTEGRACAO_FASE1.md](TESTE_INTEGRACAO_FASE1.md).
 Essa validação funcional não é benchmark controlado nem prova matemática
 completa dos algoritmos.
 
