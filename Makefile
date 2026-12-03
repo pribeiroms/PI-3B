@@ -117,7 +117,7 @@ MODELO_FASE2_N := data/subconjuntos/fase2/opencellid_denso_n
 # Onde a contagem de vertices e arestas da issue #70 fica gravada.
 TABELA_SUBCONJUNTOS ?= docs/CONTAGEM_SUBCONJUNTOS.md
 
-.PHONY: all run dot png candidato interferencia dot-candidato dot-interferencia subconjuntos-fase2 subconjuntos-check tabela-subconjuntos tabela-subconjuntos-tela fase2-tudo fase1-nova ajuda test test-fluxo test-integracao test-subconjuntos test-fluxo-fase2 png-dot test-exportar benchmark-lista benchmark-coloracao clean
+.PHONY: all run dot png candidato interferencia dot-candidato dot-interferencia subconjuntos-fase2 subconjuntos-check tabela-subconjuntos tabela-subconjuntos-tela fase2-tudo fase1-nova ajuda test test-fluxo test-integracao test-subconjuntos test-fluxo-fase2 png-dot test-exportar test-integracao-fase2 benchmark-lista benchmark-coloracao clean
 
 all: $(APP)
 
@@ -127,10 +127,19 @@ ajuda:
 	@echo ---------------------------------------------------------------
 	@echo BUILD E TESTES
 	@echo "  mingw32-make                    compila o grafo.exe"
-	@echo "  mingw32-make test               os 16 binarios de teste"
-	@echo "  mingw32-make test-integracao    integracao da Fase I"
+	@echo "  mingw32-make test               os 17 binarios de teste (as duas fases)"
 	@echo "  mingw32-make test-subconjuntos  hashes e contagens travados"
 	@echo "  mingw32-make clean              apaga o build"
+	@echo ---------------------------------------------------------------
+	@echo TESTES DE FLUXO E INTEGRACAO
+	@echo "  Fase I:"
+	@echo "  mingw32-make test-fluxo         fluxo parcial e leitura de argumentos"
+	@echo "  mingw32-make test-integracao    integracao da Fase I"
+	@echo "  Fase II:"
+	@echo "  mingw32-make test-fluxo-fase2   fluxo medido, 4 antenas"
+	@echo "  mingw32-make test-exportar      exportacao de CSVs da AGM e da coloracao"
+	@echo "  mingw32-make test-vazamentos    vazamentos e falhas de alocacao"
+	@echo "  mingw32-make test-integracao-fase2  tudo da Fase II + dataset real"
 	@echo ---------------------------------------------------------------
 	@echo DADOS
 	@echo "  mingw32-make subconjuntos-fase2   regera os subconjuntos densos"
@@ -285,6 +294,9 @@ test-fluxo-fase2: $(APP)
 test-exportar: $(APP)
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_exportacao.ps1
 
+test-integracao-fase2: test test-fluxo-fase2 test-exportar
+	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_integracao_fase2.ps1
+
 test-integracao: test test-fluxo
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_integracao_fase1.ps1 -ExigirCompleto
 
@@ -386,6 +398,7 @@ test: $(TEST_APP) $(OPERACOES_TEST_APP) $(CONEXOES_TEST_APP) $(DATASET_TEST_APP)
 	./$(MEDICAO_TEST_APP)
 	./$(EXECUCAO_TEST_APP)
 	./$(EXPORTAR_FASE2_TEST_APP)
+	@$(MAKE) --no-print-directory test-vazamentos
 
 clean:
 	@cmd /C "if exist \"$(BUILD_DIR)\" rmdir /S /Q \"$(BUILD_DIR)\""
