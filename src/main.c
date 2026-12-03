@@ -174,6 +174,8 @@ static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
     size_t cruzamentos_candidato, cruzamentos_agm;
     double kruskal_ms = -1.0;
     int codigo = 0;
+    EstimativaMemoriaGrafo memoria;
+    int memoria_disponivel;
     clock_t inicio = clock(), fim;
 
     if (!candidato_fibra_construir(grafo, opcoes->candidato, &candidato) ||
@@ -186,6 +188,7 @@ static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
     }
     cruzamentos_candidato = grafo_detectar_cruzamentos(grafo, NULL);
     cruzamentos_agm = grafo_detectar_cruzamentos(floresta, &cruzamentos);
+    memoria_disponivel = grafo_estimar_memoria(grafo, &memoria);
     fim = clock();
     printf("\nFloresta geradora minima por Kruskal (Fase II)\n"
         "Vertices: %zu\nArestas selecionadas: %zu\nArvores geradas: %zu\n"
@@ -194,15 +197,25 @@ static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
         "Cruzamentos na AGM: %zu\n",
         relatorio.vertices, relatorio.arestas, relatorio.arvores,
         relatorio.custo_total_km, cruzamentos_candidato, cruzamentos_agm);
-    if (cruzamentos_agm < cruzamentos_candidato)
-        puts("Impacto: a selecao da AGM reduz os cruzamentos; avaliar isolamento "
-             "nos cruzamentos restantes.");
-    else if (cruzamentos_agm > 0U)
-        puts("Impacto: os cruzamentos permanecem na AGM; avaliar isolamento "
-             "dos cabos nesses pontos.");
+    if (memoria_disponivel)
+        printf("Memoria estimada (%s): %zu bytes (modelo de alocacoes)\n",
+            opcoes->estrutura == GRAFO_LISTA_ADJACENCIA ? "lista" : "matriz",
+            opcoes->estrutura == GRAFO_LISTA_ADJACENCIA ?
+                memoria.memoria_lista_total_bytes : memoria.memoria_matriz_total_bytes);
     else
+        puts("Memoria estimada: indisponivel");
+    /* O caso sem cruzamento vem primeiro: quando a AGM zera os cruzamentos de
+     * um candidato que tinha algum, as duas primeiras condicoes seriam
+     * verdadeiras, e a mensagem mandaria avaliar cruzamentos que nao existem. */
+    if (cruzamentos_agm == 0U)
         puts("Impacto: a AGM nao apresenta cruzamentos detectados, reduzindo a "
              "necessidade de isolamento por cruzamento.");
+    else if (cruzamentos_agm < cruzamentos_candidato)
+        puts("Impacto: a selecao da AGM reduz os cruzamentos; avaliar isolamento "
+             "nos cruzamentos restantes.");
+    else
+        puts("Impacto: os cruzamentos permanecem na AGM; avaliar isolamento "
+             "dos cabos nesses pontos.");
     printf("Tempo de calculo, incluindo cruzamentos: %.3f ms (leitura: %.3f ms)\n",
         decorrido_ms(inicio, fim), leitura_ms);
     printf("Tempo do Kruskal: %.6f ms\n", kruskal_ms);

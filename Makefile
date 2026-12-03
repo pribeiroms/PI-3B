@@ -297,7 +297,7 @@ test-exportar: $(APP)
 test-integracao-fase2: test test-fluxo-fase2 test-exportar
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_integracao_fase2.ps1
 
-test-integracao: test test-fluxo
+test-integracao: test test-fluxo test-fluxo-fase2 test-exportar test-vazamentos
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_integracao_fase1.ps1 -ExigirCompleto
 
 test-subconjuntos: $(APP)

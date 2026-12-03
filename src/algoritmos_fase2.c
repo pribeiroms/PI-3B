@@ -31,6 +31,26 @@ static const char *nome_estrutura(EstruturaGrafo estrutura)
         "lista de adjacencia";
 }
 
+/* Pico de memoria que o algoritmo de coloracao aloca por conta propria. Nao
+ * inclui o grafo de entrada, que fica em memoria_grafo_bytes, e nao inclui a
+ * pilha da recursao da exata. Inclui o vetor de resultado, porque ele tambem
+ * e alocado durante a execucao.
+ *
+ *   Gulosa        cores + marca + sequencia                         = 3V
+ *   Welsh-Powell  os tres acima mais graus e pares, que convivem com
+ *                 eles porque a ordenacao roda depois das alocacoes  = 6V
+ *   Exata         um unico vetor, devolvido ao chamador              = 1V
+ *
+ * pares e um vetor de VerticeGrau, que tem dois size_t, por isso conta como 2V.
+ */
+static size_t auxiliar_coloracao(ModoExecucao modo, size_t vertices)
+{
+    size_t fator = 3U;
+    if (modo == EXECUCAO_MODO_COLORACAO_WELSH_POWELL) fator = 6U;
+    else if (modo == EXECUCAO_MODO_COLORACAO_EXATA) fator = 1U;
+    return fator * vertices * sizeof(size_t);
+}
+
 static StatusMedicao status_da_exata(StatusColoracaoExata status)
 {
     switch (status) {
@@ -94,6 +114,8 @@ int fase2_executar_coloracao(Grafo *grafo, const OpcoesExecucao *opcoes,
 
     preenchida = concluiu;
     registro.tempo_ms = tempo_ms;
+    registro.memoria_auxiliar_bytes =
+        auxiliar_coloracao(opcoes->modo, interferencia.vertices);
     registro.status = exata ? status_da_exata(status_exata) :
         (concluiu ? MEDICAO_STATUS_OK : MEDICAO_STATUS_ERRO);
     if (concluiu && (!coloracao_validar(grafo, &coloracao, &validacao) ||
@@ -105,8 +127,6 @@ int fase2_executar_coloracao(Grafo *grafo, const OpcoesExecucao *opcoes,
     if (concluiu) {
         registro.tem_numero_cores = 1;
         registro.numero_cores = coloracao.total_cores;
-        registro.memoria_auxiliar_bytes =
-            coloracao.quantidade_vertices * sizeof(*coloracao.cores);
     }
 
     printf("\nColoracao de vertices (Fase II): %s\n"
@@ -139,9 +159,13 @@ int fase2_executar_coloracao(Grafo *grafo, const OpcoesExecucao *opcoes,
         printf("Medicao acrescentada em: %s\n", opcoes->saida);
     }
     if (opcoes->exportar != NULL) {
-        if (!concluiu)
-            fputs("Aviso: coloracao nao concluida; CSVs nao exportados.\n",
-                stderr);
+        if (!concluiu) {
+            /* Apaga a sobra de uma rodada anterior com o mesmo prefixo: um
+             * arquivo antigo no lugar certo passa por resultado desta rodada. */
+            exportar_fase2_remover(opcoes->exportar);
+            fputs("Aviso: coloracao nao concluida; CSVs antigos do mesmo "
+                  "prefixo foram removidos e nada foi exportado.\n", stderr);
+        }
         else if (exportar_fase2_coloracao(grafo, coloracao.cores,
                      opcoes->exportar))
             printf("CSV da coloracao exportado com o prefixo: %s\n",
@@ -170,7 +194,14 @@ int fase2_registrar_kruskal(const OpcoesExecucao *opcoes, const Grafo *candidato
     registro.tempo_ms = tempo_ms;
     registro.tem_custo_agm = 1;
     registro.custo_agm_km = relatorio->custo_total_km;
+    /* Pico do Kruskal: o Union-Find (um size_t de pai e um unsigned char de
+     * rank por vertice), a copia ordenada das arestas do candidato e a
+     * floresta de saida. O cabecalho do struct do Union-Find, de poucas
+     * dezenas de bytes, nao entra. */
+    registro.memoria_auxiliar_bytes =
+        registro.vertices * (sizeof(size_t) + sizeof(unsigned char)) +
+        registro.arestas * sizeof(Aresta);
     if (medicao_preencher_do_grafo(&saida, "kruskal", floresta, opcoes->limite))
-        registro.memoria_auxiliar_bytes = saida.memoria_grafo_bytes;
+        registro.memoria_auxiliar_bytes += saida.memoria_grafo_bytes;
     return medicao_gravar_csv(opcoes->saida, &registro);
 }

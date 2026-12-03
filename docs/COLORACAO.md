@@ -18,8 +18,8 @@ problema NP-difícil, por isso o projeto tem duas abordagens:
 
 | Algoritmo | Tipo | Garante o mínimo? | Custo |
 | --- | --- | --- | --- |
-| Gulosa (ordem natural) | heurística | não | linear em V + E |
-| Gulosa com Welsh-Powell | heurística | não | V log V + E |
+| Gulosa (ordem natural) | heurística | não | V + E na Lista; V² na Matriz |
+| Gulosa com Welsh-Powell | heurística | não | V log V + E na Lista; V² na Matriz |
 | Backtracking | exata | sim | exponencial no pior caso |
 
 Tudo está no módulo `coloracao` (`include/coloracao.h` e `src/coloracao.c`) e
@@ -207,8 +207,8 @@ de simetria corta até um fator k! e o conflito com vizinho elimina ramos
 inteiros logo no início. Mesmo assim, o tempo cresce rápido: nos testes, o grafo
 de Mycielski de 23 vértices (χ = 5) termina em cerca de 0,01 s, e o de 47
 vértices (χ = 6) não termina em 50 ms (já com a prova de que 4 cores não
-bastam). Por isso a solução exata se destina a grafos pequenos, como prevê a
-#81, e os limites existem.
+bastam). Por isso a solução exata se destina a grafos pequenos, como prevê
+a #81, e os limites existem.
 
 ### Decisões de implementação
 
@@ -308,4 +308,3 @@ Se a coloração exata for interrompida pelo limite de tempo ou de tamanho, não
 Exemplo:
 
     grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo coloracao_gulosa --exportar results/coloracao_n100
-    

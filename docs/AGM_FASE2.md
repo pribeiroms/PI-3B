@@ -103,4 +103,3 @@ O diretório do prefixo precisa existir, e arquivos com o mesmo nome são sobres
 Exemplo:
 
     grafo.exe --dataset data/subconjuntos/fase2/opencellid_denso_n100.csv --limite 0 --modo agm --exportar results/agm_n100
-    

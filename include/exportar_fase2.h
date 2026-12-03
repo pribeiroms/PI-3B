@@ -35,4 +35,12 @@ int exportar_fase2_agm(const Grafo *floresta, const char *prefixo);
 int exportar_fase2_coloracao(const Grafo *grafo, const size_t *cores,
     const char *prefixo);
 
+/* Apaga <prefixo>_vertices.csv e <prefixo>_arestas.csv, se existirem. Serve
+ * para o caso em que a execucao nao produziu resultado: sem isso, os arquivos
+ * da rodada anterior continuam no lugar e um script de geracao de figuras os
+ * usaria como se fossem desta rodada. Nao retorna erro: arquivo inexistente e
+ * o caso normal.
+ */
+void exportar_fase2_remover(const char *prefixo);
+
 #endif
