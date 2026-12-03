@@ -7,7 +7,7 @@ APP := $(BUILD_DIR)/grafo.exe
 TEST_APP := $(BUILD_DIR)/test_grafo.exe
 OPERACOES_TEST_APP := $(BUILD_DIR)/test_operacoes_grafo.exe
 CONEXOES_TEST_APP := $(BUILD_DIR)/test_conexoes_geograficas.exe
-SRC := src/main.c src/grafo.c src/dataset.c src/analise_planaridade.c src/execucao.c src/exportar_dot.c src/candidato_fibra.c src/interferencia.c src/agm.c src/utf8io.c
+SRC := src/main.c src/grafo.c src/dataset.c src/analise_planaridade.c src/execucao.c src/exportar_dot.c src/candidato_fibra.c src/interferencia.c src/agm.c src/coloracao.c src/medicao.c src/algoritmos_fase2.c src/utf8io.c
 ANALISE_TEST_APP := $(BUILD_DIR)/test_analise_planaridade.exe
 DOT_TEST_APP := $(BUILD_DIR)/test_exportar_dot.exe
 TEST_SRC := tests/test_grafo.c src/grafo.c src/utf8io.c
@@ -18,6 +18,8 @@ DATASET_TEST_APP := $(BUILD_DIR)/test_dataset.exe
 DOT_TEST_SRC := tests/test_exportar_dot.c src/exportar_dot.c src/grafo.c src/utf8io.c
 DISTANCIA_TEST_APP := $(BUILD_DIR)/test_distancia_geografica.exe
 DISTANCIA_TEST_SRC := tests/test_distancia_geografica.c src/grafo.c src/utf8io.c
+EXECUCAO_TEST_APP := $(BUILD_DIR)/test_execucao.exe
+EXECUCAO_TEST_SRC := tests/test_execucao.c src/execucao.c src/candidato_fibra.c src/grafo.c src/utf8io.c
 PONDERADAS_TEST_APP := $(BUILD_DIR)/test_arestas_ponderadas.exe
 PONDERADAS_TEST_SRC := tests/test_arestas_ponderadas.c src/grafo.c src/utf8io.c
 CANDIDATO_TEST_APP := $(BUILD_DIR)/test_candidato_fibra.exe
@@ -159,7 +161,7 @@ ajuda:
 $(BUILD_DIR):
 	@if not exist "$(BUILD_DIR)" mkdir "$(BUILD_DIR)"
 
-$(APP): $(SRC) include/grafo.h include/dataset.h include/analise_planaridade.h include/execucao.h include/exportar_dot.h include/candidato_fibra.h include/interferencia.h include/agm.h include/utf8io.h | $(BUILD_DIR)
+$(APP): $(SRC) include/grafo.h include/dataset.h include/analise_planaridade.h include/execucao.h include/exportar_dot.h include/candidato_fibra.h include/interferencia.h include/agm.h include/coloracao.h include/medicao.h include/algoritmos_fase2.h include/utf8io.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(SRC) -o $@ $(LDFLAGS)
 
 $(TEST_APP): $(TEST_SRC) include/grafo.h include/utf8io.h | $(BUILD_DIR)
@@ -179,6 +181,9 @@ $(DOT_TEST_APP): $(DOT_TEST_SRC) include/grafo.h include/exportar_dot.h include/
 
 $(DISTANCIA_TEST_APP): $(DISTANCIA_TEST_SRC) include/grafo.h include/utf8io.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(DISTANCIA_TEST_SRC) -o $@ $(LDFLAGS)
+
+$(EXECUCAO_TEST_APP): $(EXECUCAO_TEST_SRC) include/execucao.h include/candidato_fibra.h include/interferencia.h include/dataset.h include/grafo.h include/utf8io.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(EXECUCAO_TEST_SRC) -o $@ $(LDFLAGS)
 
 $(PONDERADAS_TEST_APP): $(PONDERADAS_TEST_SRC) include/grafo.h include/utf8io.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(PONDERADAS_TEST_SRC) -o $@ $(LDFLAGS)
@@ -265,6 +270,9 @@ dot-interferencia: $(APP)
 test-fluxo: $(APP)
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_parcial.ps1
 
+test-fluxo-fase2: $(APP)
+	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_fluxo_fase2.ps1
+
 test-integracao: test test-fluxo
 	powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_integracao_fase1.ps1 -ExigirCompleto
 
@@ -349,7 +357,7 @@ fase1-nova: $(addprefix fase1-nova-n,$(TAMANHOS_GRANDES))
 $(ANALISE_TEST_APP): tests/test_analise_planaridade.c src/analise_planaridade.c include/analise_planaridade.h include/grafo.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) tests/test_analise_planaridade.c src/analise_planaridade.c -o $@ $(LDFLAGS)
 
-test: $(TEST_APP) $(OPERACOES_TEST_APP) $(CONEXOES_TEST_APP) $(DATASET_TEST_APP) $(ANALISE_TEST_APP) $(DOT_TEST_APP) $(DISTANCIA_TEST_APP) $(PONDERADAS_TEST_APP) $(CANDIDATO_TEST_APP) $(INTERFERENCIA_TEST_APP) $(COLORACAO_TEST_APP) $(PROPRIEDADES_TEST_APP) $(AGM_TEST_APP) $(MEDICAO_TEST_APP)
+test: $(TEST_APP) $(OPERACOES_TEST_APP) $(CONEXOES_TEST_APP) $(DATASET_TEST_APP) $(ANALISE_TEST_APP) $(DOT_TEST_APP) $(DISTANCIA_TEST_APP) $(PONDERADAS_TEST_APP) $(CANDIDATO_TEST_APP) $(INTERFERENCIA_TEST_APP) $(COLORACAO_TEST_APP) $(PROPRIEDADES_TEST_APP) $(AGM_TEST_APP) $(MEDICAO_TEST_APP) $(EXECUCAO_TEST_APP)
 	./$(TEST_APP)
 	./$(OPERACOES_TEST_APP)
 	./$(CONEXOES_TEST_APP)
@@ -364,6 +372,7 @@ test: $(TEST_APP) $(OPERACOES_TEST_APP) $(CONEXOES_TEST_APP) $(DATASET_TEST_APP)
 	./$(PROPRIEDADES_TEST_APP)
 	./$(AGM_TEST_APP)
 	./$(MEDICAO_TEST_APP)
+	./$(EXECUCAO_TEST_APP)
 
 clean:
 	@cmd /C "if exist \"$(BUILD_DIR)\" rmdir /S /Q \"$(BUILD_DIR)\""
