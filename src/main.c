@@ -51,12 +51,12 @@ static int executar_candidato(Grafo *grafo, const OpcoesExecucao *opcoes,
     }
     fim = clock();
     printf("\nGrafo candidato de cabeamento (Fase II)\n"
-        "Criterio: k = %zu vizinhos mais proximos, raio maximo de %.3f km\n"
+        "Criterio: k = %zu vizinhos mais proximos, raio maximo de %g km\n"
         "Vertices: %zu\nArestas: %zu\nComponentes conexos: %zu\n"
         "Antenas sem rota candidata: %zu\n"
         "Soma das rotas candidatas: %.4f km\nMaior rota candidata: %.4f km\n"
-        "Tempos de CPU em ms (-1 = indisponivel):\nLeitura: %.3f\n"
-        "Construcao: %.3f\n",
+        "Tempos de CPU em ms (-1 = indisponivel):\nLeitura: %g\n"
+        "Construcao: %g\n",
         opcoes->candidato.k, opcoes->candidato.raio_maximo_km,
         relatorio.vertices, relatorio.arestas, relatorio.componentes,
         relatorio.vertices_isolados, relatorio.peso_total_km,
@@ -117,8 +117,8 @@ static int executar_interferencia(Grafo *grafo, const OpcoesExecucao *opcoes,
         "Grau maximo (Delta): %zu, na antena de indice %zu\n"
         "Limite superior de canais de radio (Delta + 1): %zu\n"
         "Antenas sem interferencia: %zu\n"
-        "Tempos de CPU em ms (-1 = indisponivel):\nLeitura: %.3f\n"
-        "Construcao: %.3f\n",
+        "Tempos de CPU em ms (-1 = indisponivel):\nLeitura: %g\n"
+        "Construcao: %g\n",
         relatorio.vertices, relatorio.arestas, relatorio.grau_maximo,
         relatorio.vertice_grau_maximo, relatorio.grau_maximo + 1U,
         relatorio.vertices_isolados, leitura_ms, decorrido_ms(inicio, fim));
@@ -216,7 +216,7 @@ static int executar_agm(Grafo *grafo, const OpcoesExecucao *opcoes,
     else
         puts("Impacto: os cruzamentos permanecem na AGM; avaliar isolamento "
              "dos cabos nesses pontos.");
-    printf("Tempo de calculo, incluindo cruzamentos: %.3f ms (leitura: %.3f ms)\n",
+    printf("Tempo de calculo, incluindo cruzamentos: %g ms (leitura: %g ms)\n",
         decorrido_ms(inicio, fim), leitura_ms);
     printf("Tempo do Kruskal: %.6f ms\n", kruskal_ms);
     if (opcoes->dot != NULL) {
@@ -332,7 +332,7 @@ static int executar(int argc, char *argv[])
 
     printf("Registros invalidos ignorados: %zu\n"
         "Tempos de CPU em ms (-1 = indisponivel):\n"
-        "Leitura: %.3f\nConstrucao: %.3f\nEuler: %.3f\nCruzamentos: %.3f\n",
+        "Leitura: %g\nConstrucao: %g\nEuler: %g\nCruzamentos: %g\n",
         resultado.carregamento.registros_invalidos, resultado.leitura_ms,
         resultado.construcao_ms, resultado.euler_ms, resultado.cruzamentos_ms);
 
@@ -370,7 +370,7 @@ static int executar(int argc, char *argv[])
     grafo_destruir(grafo);
     fim_total = clock();
     resultado.total_cpu_ms = decorrido_ms(inicio_total, fim_total);
-    printf("Total da execucao: %.3f\n", resultado.total_cpu_ms);
+    printf("Total da execucao: %g\n", resultado.total_cpu_ms);
 
     if (resultado.memoria_disponivel) {
         printf("Memoria estimada em bytes (modelo das alocacoes do grafo):\n"

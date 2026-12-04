@@ -90,6 +90,28 @@ CONJUNTO := $(if $(findstring subconjuntos/fase2,$(DATASET)),fase2,fase1)
 PASTA_PLANARIDADE := $(if $(filter fase2,$(CONJUNTO)),results/fase1_nova/planaridade,results/fase1/planaridade)
 PASTA_INTERFERENCIA := results/$(CONJUNTO)/interferencia
 PASTA_CANDIDATO := results/$(CONJUNTO)/candidato
+PASTA_AGM := results/$(CONJUNTO)/agm
+
+# Fase II pela linha do Makefile. ALGORITMO escolhe a coloracao: gulosa,
+# welsh_powell ou exata. MEDICAO e o CSV em que cada execucao acrescenta uma
+# linha; DEMO_N e a escala usada na demonstracao ao vivo.
+ALGORITMO ?= gulosa
+MEDICAO ?= results/execucoes_fase2.csv
+# Os modos agm e coloracao_* nao aceitam a estrutura conjunta: quando ESTRUTURA
+# esta no padrao, estes alvos usam a lista; um lista ou matriz explicito vale.
+ESTRUTURA_FASE2 = $(if $(filter conjunta,$(ESTRUTURA)),lista,$(ESTRUTURA))
+DEMO_N ?= 1000
+DEMO_DATASET = $(MODELO_FASE2_N)$(DEMO_N).csv
+
+# Mapas versionados do artigo e da apresentacao. Sao renderizados com
+# -Glabel="" porque a legenda pertence ao documento que recebe a figura, nao a
+# imagem; o .dot ao lado guarda o rotulo original que o programa escreveu.
+PASTA_FIGURAS ?= docs/figuras
+FIGURAS_N ?= 500
+FIGURAS_DATASET = $(MODELO_FASE2_N)$(FIGURAS_N).csv
+DPI_FIGURAS ?= 110
+# Limite em polegadas: sem ele o neato desenha em 4.000 px e o PNG passa de 4 MB.
+LADO_FIGURAS ?= 13
 
 CRIAR_PASTA = @python -c "import os,sys; os.makedirs(sys.argv[1], exist_ok=True)"
 
@@ -100,7 +122,7 @@ MODELO_FASE2_N := data/subconjuntos/fase2/opencellid_denso_n
 # Onde a contagem de vertices e arestas da issue #70 fica gravada.
 TABELA_SUBCONJUNTOS ?= docs/CONTAGEM_SUBCONJUNTOS.md
 
-.PHONY: all run dot png candidato interferencia dot-candidato dot-interferencia subconjuntos-fase2 subconjuntos-check tabela-subconjuntos tabela-subconjuntos-tela fase2-tudo fase1-nova ajuda test test-fluxo test-integracao test-subconjuntos test-fluxo-fase2 png-dot test-exportar test-integracao-fase2 test-vazamentos benchmark-lista benchmark-coloracao clean
+.PHONY: all run dot png candidato interferencia agm coloracao dot-candidato dot-interferencia dot-agm demo demo-exata demo-estruturas mapas-figuras mapas-figuras-png subconjuntos-fase2 subconjuntos-check tabela-subconjuntos tabela-subconjuntos-tela fase2-tudo fase1-nova ajuda test test-fluxo test-integracao test-subconjuntos test-fluxo-fase2 png-dot test-exportar test-integracao-fase2 test-vazamentos benchmark-lista benchmark-coloracao clean
 
 all: $(APP)
 
@@ -127,6 +149,19 @@ ajuda:
 	@echo "  mingw32-make subconjuntos-check   confere os dois conjuntos"
 	@echo "  mingw32-make tabela-subconjuntos  grava $(TABELA_SUBCONJUNTOS)"
 	@echo "  mingw32-make tabela-subconjuntos-tela  mostra a tabela sem gravar"
+	@echo ---------------------------------------------------------------
+	@echo DEMONSTRACAO AO VIVO
+	@echo "  mingw32-make demo               o projeto inteiro em N=$(DEMO_N)"
+	@echo "  mingw32-make demo-exata         a exata em 10, 20 e 30 antenas"
+	@echo "  mingw32-make demo-estruturas    a mesma coloracao em lista e matriz"
+	@echo "  mingw32-make mapas-figuras      os 4 mapas em $(PASTA_FIGURAS)"
+	@echo ---------------------------------------------------------------
+	@echo ALGORITMOS DA FASE II -- DATASET escolhe o arquivo
+	@echo "  mingw32-make agm                arvore geradora minima por Kruskal"
+	@echo "  mingw32-make coloracao          coloracao do grafo de interferencia"
+	@echo "  mingw32-make dot-agm            mapa .dot da arvore geradora minima"
+	@echo "  mingw32-make agm-nN             AGM sobre o subconjunto denso nN"
+	@echo "  mingw32-make coloracao-nN       coloracao sobre o subconjunto nN"
 	@echo ---------------------------------------------------------------
 	@echo ANALISES POR TAMANHO. N em 10 20 30 40 100 500 1000 5000
 	@echo "  mingw32-make candidato-nN       grafo de cabeamento do nN"
@@ -156,6 +191,9 @@ ajuda:
 	@echo VARIAVEIS
 	@echo "  DATASET=arquivo.csv   LIMITE=N   ESTRUTURA=lista|matriz|conjunta"
 	@echo "  EXTRA='--opcao valor'  SUBCONJUNTOS=fase1|fase2  DPI=300"
+	@echo "  ALGORITMO=gulosa|welsh_powell|exata   MEDICAO=arquivo.csv"
+	@echo "  agm e coloracao usam lista quando ESTRUTURA fica no padrao"
+	@echo "  DEMO_N=1000   FIGURAS_N=500   DPI_FIGURAS=110"
 	@echo ---------------------------------------------------------------
 
 $(BUILD_DIR):
@@ -202,6 +240,34 @@ dot-interferencia: $(APP)
 		--dot $(PASTA_INTERFERENCIA)/$(ROTULO).dot \
 		--dot-mapa $(PASTA_INTERFERENCIA)/$(ROTULO)_zoom.dot $(EXTRA)
 
+# Arvore geradora minima por Kruskal: fibra minima e cruzamentos antes e depois
+# da selecao. Acrescenta uma linha ao CSV de medicoes da Fase II.
+agm: $(APP)
+	$(CRIAR_PASTA) "$(dir $(MEDICAO))"
+	./$(APP) $(OPCAO_DATASET) --limite $(LIMITE) --estrutura $(ESTRUTURA_FASE2) \
+		--modo agm --saida $(MEDICAO) $(EXTRA)
+
+# Coloracao de vertices do grafo de interferencia. ALGORITMO=gulosa (padrao),
+# welsh_powell ou exata.
+coloracao: $(APP)
+	$(CRIAR_PASTA) "$(dir $(MEDICAO))"
+	./$(APP) $(OPCAO_DATASET) --limite $(LIMITE) --estrutura $(ESTRUTURA_FASE2) \
+		--modo coloracao_$(ALGORITMO) --saida $(MEDICAO) $(EXTRA)
+
+dot-agm: $(APP)
+	$(CRIAR_PASTA) "$(PASTA_AGM)"
+	$(CRIAR_PASTA) "$(dir $(MEDICAO))"
+	./$(APP) $(OPCAO_DATASET) --limite $(LIMITE) --estrutura $(ESTRUTURA_FASE2) \
+		--modo agm --saida $(MEDICAO) \
+		--dot $(PASTA_AGM)/$(ROTULO).dot \
+		--dot-mapa $(PASTA_AGM)/$(ROTULO)_zoom.dot $(EXTRA)
+
+agm-n%:
+	@$(MAKE) --no-print-directory agm DATASET=$(MODELO_FASE2_N)$*.csv
+
+coloracao-n%:
+	@$(MAKE) --no-print-directory coloracao DATASET=$(MODELO_FASE2_N)$*.csv
+
 candidato-n%:
 	@$(MAKE) --no-print-directory candidato DATASET=$(MODELO_FASE2_N)$*.csv
 
@@ -223,6 +289,81 @@ fase2-tudo: $(addprefix fase2-n,$(TAMANHOS_FASE2))
 
 fase1-nova: $(addprefix fase1-nova-n,$(TAMANHOS_GRANDES))
 
+# Demonstracao ao vivo: roda o projeto inteiro sobre o mesmo subconjunto, na
+# ordem em que a apresentacao conta a historia. DEMO_N escolhe a escala.
+demo: $(APP)
+	@echo ================================================================
+	@echo [1/6] Fase I: planaridade e cruzamentos sobre N=$(DEMO_N)
+	@echo ================================================================
+	@$(MAKE) --no-print-directory run DATASET=$(DEMO_DATASET) ESTRUTURA=lista
+	@echo ================================================================
+	@echo [2/6] Grafo candidato de cabeamento: as rotas possiveis
+	@echo ================================================================
+	@$(MAKE) --no-print-directory candidato DATASET=$(DEMO_DATASET) ESTRUTURA=lista
+	@echo ================================================================
+	@echo [3/6] AGM por Kruskal: fibra minima e cruzamentos
+	@echo ================================================================
+	@$(MAKE) --no-print-directory agm DATASET=$(DEMO_DATASET) ESTRUTURA=lista
+	@echo ================================================================
+	@echo [4/6] Grafo de interferencia: os conflitos de canal
+	@echo ================================================================
+	@$(MAKE) --no-print-directory interferencia DATASET=$(DEMO_DATASET) ESTRUTURA=lista
+	@echo ================================================================
+	@echo [5/6] Coloracao gulosa: quantos canais a heuristica usa
+	@echo ================================================================
+	@$(MAKE) --no-print-directory coloracao DATASET=$(DEMO_DATASET) ESTRUTURA=lista ALGORITMO=gulosa
+	@echo ================================================================
+	@echo [6/6] Coloracao Welsh-Powell: a mesma heuristica, outra ordem
+	@echo ================================================================
+	@$(MAKE) --no-print-directory coloracao DATASET=$(DEMO_DATASET) ESTRUTURA=lista ALGORITMO=welsh_powell
+
+# O NP-dificil na pratica: a exata conclui em 10, demora em 20 e desiste em 30.
+# A segunda etapa leva cerca de 13 segundos e a terceira, 60.
+demo-exata: $(APP)
+	@echo ================================================================
+	@echo [1/3] Busca exata com 10 antenas: responde na hora
+	@echo ================================================================
+	@$(MAKE) --no-print-directory coloracao DATASET=$(MODELO_FASE2_N)10.csv ESTRUTURA=lista ALGORITMO=exata
+	@echo ================================================================
+	@echo [2/3] Com 20 antenas: cerca de 13 segundos. Aguarde.
+	@echo ================================================================
+	@$(MAKE) --no-print-directory coloracao DATASET=$(MODELO_FASE2_N)20.csv ESTRUTURA=lista ALGORITMO=exata
+	@echo ================================================================
+	@echo [3/3] Com 30 antenas: nao termina. Para no limite de 60 segundos.
+	@echo ================================================================
+	@$(MAKE) --no-print-directory coloracao DATASET=$(MODELO_FASE2_N)30.csv ESTRUTURA=lista ALGORITMO=exata
+
+# Lista contra matriz de adjacencia no mesmo grafo e no mesmo algoritmo.
+demo-estruturas: $(APP)
+	@echo ================================================================
+	@echo [1/2] Coloracao gulosa em LISTA de adjacencia, N=$(DEMO_N)
+	@echo ================================================================
+	@$(MAKE) --no-print-directory coloracao DATASET=$(DEMO_DATASET) ESTRUTURA=lista ALGORITMO=gulosa
+	@echo ================================================================
+	@echo [2/2] A mesma coloracao em MATRIZ de adjacencia
+	@echo ================================================================
+	@$(MAKE) --no-print-directory coloracao DATASET=$(DEMO_DATASET) ESTRUTURA=matriz ALGORITMO=gulosa
+
+# Os quatro mapas do artigo e da apresentacao, sobre o mesmo subconjunto.
+mapas-figuras: $(APP)
+	$(CRIAR_PASTA) "$(PASTA_FIGURAS)"
+	$(CRIAR_PASTA) "$(dir $(MEDICAO))"
+	./$(APP) --dataset $(FIGURAS_DATASET) --limite 0 --estrutura lista \
+		--dot $(PASTA_FIGURAS)/mapa_1_fase1_planta.dot
+	./$(APP) --dataset $(FIGURAS_DATASET) --limite 0 --estrutura lista --modo candidato \
+		--dot $(PASTA_FIGURAS)/mapa_2_candidato.dot
+	./$(APP) --dataset $(FIGURAS_DATASET) --limite 0 --estrutura lista --modo agm \
+		--saida $(MEDICAO) --dot $(PASTA_FIGURAS)/mapa_3_agm.dot
+	./$(APP) --dataset $(FIGURAS_DATASET) --limite 0 --estrutura lista --modo interferencia \
+		--dot $(PASTA_FIGURAS)/mapa_4_interferencia.dot
+	@$(MAKE) --no-print-directory mapas-figuras-png
+
+mapas-figuras-png:
+	neato -Tpng -Gdpi=$(DPI_FIGURAS) -Gsize=$(LADO_FIGURAS),$(LADO_FIGURAS) -Glabel="" $(PASTA_FIGURAS)/mapa_1_fase1_planta.dot -o $(PASTA_FIGURAS)/mapa_1_fase1_planta.png
+	neato -Tpng -Gdpi=$(DPI_FIGURAS) -Gsize=$(LADO_FIGURAS),$(LADO_FIGURAS) -Glabel="" $(PASTA_FIGURAS)/mapa_2_candidato.dot -o $(PASTA_FIGURAS)/mapa_2_candidato.png
+	neato -Tpng -Gdpi=$(DPI_FIGURAS) -Gsize=$(LADO_FIGURAS),$(LADO_FIGURAS) -Glabel="" $(PASTA_FIGURAS)/mapa_3_agm.dot -o $(PASTA_FIGURAS)/mapa_3_agm.png
+	neato -Tpng -Gdpi=$(DPI_FIGURAS) -Gsize=$(LADO_FIGURAS),$(LADO_FIGURAS) -Glabel="" $(PASTA_FIGURAS)/mapa_4_interferencia.dot -o $(PASTA_FIGURAS)/mapa_4_interferencia.png
+
 subconjuntos-fase2:
 	python scripts/gerar_subconjuntos_fase2.py
 
@@ -236,9 +377,16 @@ tabela-subconjuntos: $(APP)
 tabela-subconjuntos-tela: $(APP)
 	python scripts/tabela_subconjuntos.py
 
-png:
-	neato -Tpng -Gdpi=$(DPI) $(PASTA_PLANARIDADE)/$(ROTULO).dot -o $(PASTA_PLANARIDADE)/$(ROTULO).png
-	neato -Tpng -Gdpi=$(DPI) $(PASTA_PLANARIDADE)/$(ROTULO)_zoom.dot -o $(PASTA_PLANARIDADE)/$(ROTULO)_zoom.png
+# --dot-mapa nao grava um unico _zoom.dot: grava a serie _zoom_1_regiao.dot,
+# _zoom_2_noroeste.dot e assim por diante. O alvo pedia o nome que nao existe e
+# parava com "can't open" depois de converter so o primeiro mapa, deixando os
+# recortes com zoom sem imagem. A lista agora sai de um wildcard.
+ZOOM_DOTS = $(wildcard $(PASTA_PLANARIDADE)/$(ROTULO)_zoom_*.dot)
+
+png: $(PASTA_PLANARIDADE)/$(ROTULO).png $(ZOOM_DOTS:.dot=.png)
+
+$(PASTA_PLANARIDADE)/%.png: $(PASTA_PLANARIDADE)/%.dot
+	neato -Tpng -Gdpi=$(DPI) $< -o $@
 
 png-dot:
 	neato -Tpng -Gdpi=$(DPI) $(DOT_ENTRADA) -o $(basename $(DOT_ENTRADA)).png

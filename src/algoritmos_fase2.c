@@ -144,10 +144,10 @@ int fase2_executar_coloracao(Grafo *grafo, const OpcoesExecucao *opcoes,
     else
         fputs("A coloracao nao foi concluida.\n", stdout);
     if (exata)
-        printf("Busca exata: %.3f s, limite inferior de cores: %zu, nos "
+        printf("Busca exata: %g s, limite inferior de cores: %zu, nos "
             "visitados: %llu\n", info.segundos, info.limite_inferior,
             info.nos_visitados);
-    printf("Tempo do algoritmo: %.6f ms (leitura: %.3f ms)\n", tempo_ms,
+    printf("Tempo do algoritmo: %.6f ms (leitura: %g ms)\n", tempo_ms,
         leitura_ms);
 
     if (!medicao_gravar_csv(opcoes->saida, &registro)) {
