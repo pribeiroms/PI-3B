@@ -1,9 +1,9 @@
 // Gerado por grafo.exe: posicoes geograficas reais.
-// Recorte: Area completa | Exibidos: 500 | Fora: 0 | Cruzamentos: 0
+// Recorte: Area completa | Exibidos: 500 | Fora: 0 | Cruzamentos: nao se aplica
 graph Mapa {
   graph [layout=neato, overlap=true, splines=false, bgcolor=white,
          labelloc="t", fontsize=22, fontname="Helvetica",
-         label="Area completa: 500 antenas e 9204 rotas em coordenadas reais; 0 antena(s) fora do recorte. 0 cruzamento(s) visivel(eis), em vermelho."];
+         label="Area completa: 500 antenas e 9204 rotas em coordenadas reais; 0 antena(s) fora do recorte. Cruzamentos nao se aplicam a este grafo."];
   node [shape=circle, style=filled, fillcolor="#dbeafe",
         color="#2563eb", penwidth=0.8, fixedsize=true,
         width=0.268, fontsize=8, fontname="Helvetica"];
