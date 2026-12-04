@@ -5,6 +5,11 @@
 
 #include "grafo.h"
 
+/* Passe como quantidade de cruzamentos quando cruzamento nao tem significado
+ * para o grafo (interferencia): o rotulo do mapa diz isso em vez de afirmar
+ * zero. */
+#define EXPORTAR_DOT_SEM_CONTAGEM ((size_t)-1)
+
 /* Exporta o grafo em formato Graphviz DOT usando as coordenadas geograficas
  * reais das antenas. Todas as funcoes deste modulo posicionam os vertices pela
  * latitude e longitude; o que muda entre elas e a area enquadrada.

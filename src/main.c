@@ -40,6 +40,8 @@ static int executar_candidato(Grafo *grafo, const OpcoesExecucao *opcoes,
                               double leitura_ms)
 {
     RelatorioCandidatoFibra relatorio;
+    Cruzamento *cruzamentos = NULL;
+    size_t cruzamentos_quantidade = 0U;
     clock_t inicio, fim;
 
     inicio = clock();
@@ -67,18 +69,22 @@ static int executar_candidato(Grafo *grafo, const OpcoesExecucao *opcoes,
              "componente.");
     puts("A soma acima considera todas as rotas candidatas, nao a arvore "
          "geradora minima: a metragem de fibra sai do Kruskal (#74).");
-    /* O grafo candidato nao passou pelo detector de cruzamentos: essa analise
-     * e da #76, sobre a arvore geradora minima. Por isso o mapa sai sem
-     * destaques em vermelho. */
+    /* Os cruzamentos do candidato so sao detectados quando ha mapa a exportar:
+     * a deteccao e O(E^2) e nao entra nas medicoes de tempo acima. */
+    if (opcoes->dot != NULL || opcoes->dot_mapa != NULL) {
+        cruzamentos_quantidade = grafo_detectar_cruzamentos(grafo, &cruzamentos);
+        printf("Cruzamentos no grafo candidato: %zu\n", cruzamentos_quantidade);
+    }
     if (opcoes->dot != NULL) {
-        if (exportar_dot(grafo, NULL, 0U, opcoes->dot))
+        if (exportar_dot(grafo, cruzamentos, cruzamentos_quantidade, opcoes->dot))
             printf("Mapa do grafo candidato exportado em: %s\n", opcoes->dot);
         else
             fprintf(stderr, "Erro ao exportar o grafo candidato em %s. "
                 "Verifique o diretorio e as permissoes.\n", opcoes->dot);
     }
     if (opcoes->dot_mapa != NULL) {
-        size_t gravados = exportar_dot_mapas(grafo, NULL, 0U, opcoes->dot_mapa);
+        size_t gravados = exportar_dot_mapas(grafo, cruzamentos,
+            cruzamentos_quantidade, opcoes->dot_mapa);
         if (gravados > 0U)
             printf("Recortes do grafo candidato exportados: %zu arquivo(s) a "
                 "partir de %s\n", gravados, opcoes->dot_mapa);
@@ -87,6 +93,7 @@ static int executar_candidato(Grafo *grafo, const OpcoesExecucao *opcoes,
                 "em %s. Verifique o diretorio e as permissoes.\n",
                 opcoes->dot_mapa);
     }
+    free(cruzamentos);
     grafo_destruir(grafo);
     return 0;
 }
@@ -128,7 +135,7 @@ static int executar_interferencia(Grafo *grafo, const OpcoesExecucao *opcoes,
      * arestas aqui representam sobreposicao de sinal, nao cabo enterrado, e
      * cruzar no mapa nao custa nada. Por isso o mapa sai sem destaques. */
     if (opcoes->dot != NULL) {
-        if (exportar_dot(grafo, NULL, 0U, opcoes->dot))
+        if (exportar_dot(grafo, NULL, EXPORTAR_DOT_SEM_CONTAGEM, opcoes->dot))
             printf("Mapa do grafo de interferencia exportado em: %s\n",
                 opcoes->dot);
         else
@@ -136,7 +143,7 @@ static int executar_interferencia(Grafo *grafo, const OpcoesExecucao *opcoes,
                 "Verifique o diretorio e as permissoes.\n", opcoes->dot);
     }
     if (opcoes->dot_mapa != NULL) {
-        size_t gravados = exportar_dot_mapas(grafo, NULL, 0U, opcoes->dot_mapa);
+        size_t gravados = exportar_dot_mapas(grafo, NULL, EXPORTAR_DOT_SEM_CONTAGEM, opcoes->dot_mapa);
         if (gravados > 0U)
             printf("Recortes do grafo de interferencia exportados: %zu "
                 "arquivo(s) a partir de %s\n", gravados, opcoes->dot_mapa);

@@ -304,26 +304,38 @@ static double largura_vertice(const Grafo *grafo, const Selecao *selecao,
 
 static void escrever_cabecalho_mapa(FILE *arquivo, const char *regiao,
     size_t vertices, size_t arestas, size_t cruzamentos, size_t fora,
-    double largura)
+    double largura, int cruzamentos_calculados)
 {
+    char contagem[32];
+    char frase[96];
     double fonte = largura * 28.0;
     if (fonte < 1.5) fonte = 1.5;
     if (fonte > 12.0) fonte = 12.0;
+    /* No grafo de interferencia as arestas sao conflitos de sinal, nao cabos:
+     * cruzar no mapa nao custa nada, e o rotulo diz isso em vez de afirmar zero. */
+    if (cruzamentos_calculados) {
+        snprintf(contagem, sizeof contagem, "%zu", cruzamentos);
+        snprintf(frase, sizeof frase,
+            "%zu cruzamento(s) visivel(eis), em vermelho.", cruzamentos);
+    } else {
+        snprintf(contagem, sizeof contagem, "nao se aplica");
+        snprintf(frase, sizeof frase,
+            "Cruzamentos nao se aplicam a este grafo.");
+    }
     fprintf(arquivo,
         "// Gerado por grafo.exe: posicoes geograficas reais.\n"
-        "// Recorte: %s | Exibidos: %zu | Fora: %zu | Cruzamentos: %zu\n"
+        "// Recorte: %s | Exibidos: %zu | Fora: %zu | Cruzamentos: %s\n"
         "graph Mapa {\n"
         "  graph [layout=neato, overlap=true, splines=false, bgcolor=white,\n"
         "         labelloc=\"t\", fontsize=22, fontname=\"Helvetica\",\n"
         "         label=\"%s: %zu antenas e %zu rotas em coordenadas reais; "
-        "%zu antena(s) fora do recorte. %zu cruzamento(s) visivel(eis), "
-        "em vermelho.\"];\n"
+        "%zu antena(s) fora do recorte. %s\"];\n"
         "  node [shape=circle, style=filled, fillcolor=\"#dbeafe\",\n"
         "        color=\"#2563eb\", penwidth=0.8, fixedsize=true,\n"
         "        width=%.3f, fontsize=%.0f, fontname=\"Helvetica\"];\n"
         "  edge [color=\"#94a3b8\", penwidth=%.2f];\n",
-        regiao, vertices, fora, cruzamentos,
-        regiao, vertices, arestas, fora, cruzamentos, largura, fonte,
+        regiao, vertices, fora, contagem,
+        regiao, vertices, arestas, fora, frase, largura, fonte,
         largura * 12.0 < 0.3 ? 0.3 : largura * 12.0);
 }
 
@@ -385,6 +397,7 @@ static int gravar_mapa(const Grafo *grafo, const Cruzamento *cruzamentos,
     size_t quantidade_cruzamentos, const char *caminho, const Caixa *caixa,
     const char *regiao, int tamanho_por_quantidade)
 {
+    int calculados = quantidade_cruzamentos != EXPORTAR_DOT_SEM_CONTAGEM;
     Selecao selecao;
     FILE *arquivo;
     size_t exibidos, rotas, fora, visiveis;
@@ -393,6 +406,10 @@ static int gravar_mapa(const Grafo *grafo, const Cruzamento *cruzamentos,
     memset(&selecao, 0, sizeof(selecao));
     if (grafo == NULL || caminho == NULL || caixa == NULL) return 0;
     if (grafo_quantidade_vertices(grafo) == 0U) return 0;
+    if (!calculados) {
+        cruzamentos = NULL;
+        quantidade_cruzamentos = 0U;
+    }
     if (!marcar_cruzamentos(grafo, cruzamentos, quantidade_cruzamentos,
             &selecao) ||
         !selecionar_na_caixa(grafo, &selecao, caixa, &fora)) {
@@ -420,7 +437,7 @@ static int gravar_mapa(const Grafo *grafo, const Cruzamento *cruzamentos,
     visiveis = contar_cruzamentos_visiveis(grafo, &selecao, cruzamentos,
         quantidade_cruzamentos);
     escrever_cabecalho_mapa(arquivo, regiao, exibidos, rotas, visiveis, fora,
-        largura);
+        largura, calculados);
     if (!escrever_vertices(arquivo, grafo, &selecao, caixa, escala, largura) ||
         !escrever_arestas(arquivo, grafo, &selecao, largura)) {
         fclose(arquivo);
